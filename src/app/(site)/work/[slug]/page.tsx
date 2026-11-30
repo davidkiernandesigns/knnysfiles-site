@@ -36,8 +36,11 @@ export default async function ProjectPage({ params }: Props) {
         </div>
       </section>
       <footer className="mini-foot">
-        <span>© 2026 {site.name}</span>
-        <a href={about.instagramUrl} target="_blank" rel="noopener">{about.instagramHandle}</a>
+        <span>© {new Date().getFullYear()} {site.name}</span>
+        <span className="mini-links">
+          <SiteLink href="/privacy">privacy</SiteLink>
+          <a href={about.instagramUrl} target="_blank" rel="noopener">{about.instagramHandle}</a>
+        </span>
       </footer>
     </main>
   );

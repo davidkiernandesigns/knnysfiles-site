@@ -3,6 +3,7 @@ import { recordEvent } from '@/server/analytics';
 import { clientIp } from '@/server/auth';
 import { getEnv } from '@/server/env';
 import { addInquiry } from '@/server/inquiries';
+import { overLimit } from '@/server/rate';
 
 const clean = (value: unknown, max = 2000) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
@@ -16,6 +17,11 @@ export async function POST(request: Request) {
 
   // honeypot: real visitors never see this field, so report success and drop it
   if (clean(body.company)) return NextResponse.json({ ok: true });
+
+  // a real person sends one or two. this stops a script from filling the inbox and the database.
+  if (await overLimit('inquiry', clientIp(request), 5, 60 * 60 * 1000).catch(() => false)) {
+    return NextResponse.json({ error: 'too many inquiries from here. try again in an hour, or send an email.' }, { status: 429 });
+  }
 
   const inquiry = {
     name: clean(body.name, 200),

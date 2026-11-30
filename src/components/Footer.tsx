@@ -48,11 +48,12 @@ export function Footer() {
           <SiteLink href="/#about">about</SiteLink>
           <SiteLink href="/#contact">contact</SiteLink>
           <a href={about.instagramUrl} target="_blank" rel="noopener">{about.instagramHandle}</a>
+          <SiteLink href="/privacy">privacy</SiteLink>
         </nav>
         <span>{site.email}</span>
       </div>
       <motion.p ref={word} className="foot-word" aria-hidden="true" style={{ y, ['--n' as string]: Math.max(site.name.length, 4) }}>{site.name}</motion.p>
-      <p className="legal">© 2026 {site.name}</p>
+      <p className="legal">© {new Date().getFullYear()} {site.name}</p>
     </footer>
   );
 }

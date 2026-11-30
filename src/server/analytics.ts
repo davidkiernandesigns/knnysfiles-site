@@ -51,9 +51,13 @@ export function offsetSeconds() {
 type Row = Record<string, string | number>;
 const SOURCE = "COALESCE(NULLIF(source, ''), NULLIF(referrer, ''), 'direct')";
 
+/* visit records are kept for 13 months (the privacy page says so), then cleared when the owner opens the overview */
+const KEEP = 396 * DAY;
+
 export async function getStats(days: number) {
   const db = await getDb();
   if (!db) return null;
+  await db.prepare('DELETE FROM events WHERE ts < ?').bind(Date.now() - KEEP).run().catch(() => {});
   const off = offsetSeconds();
   const since = Date.now() - days * DAY;
   const q = async (sql: string, ...args: unknown[]) => (await db.prepare(sql).bind(...args).all<Row>()).results;

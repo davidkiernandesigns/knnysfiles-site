@@ -19,6 +19,9 @@ type Report = { totals?: Totals; summary?: string };
 const STATUS: Record<string, string> = { received: 'received', in_progress: 'in progress', done: 'done', declined: 'declined' };
 const URGENCY: Record<string, string> = { whenever: 'whenever', this_week: 'this week', asap: 'asap' };
 
+/* links that came from Studio OS are only rendered when they are plain https addresses */
+const isHttps = (url: unknown): url is string => typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(url);
+
 const date = (iso?: string | null) =>
   iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 const ago = (iso: string) => {
@@ -48,9 +51,9 @@ function Requests({ list }: { list: Request[] }) {
             {r.status === 'done' && r.done_at ? ` · done ${date(r.done_at)}` : ''}
           </p>
           {r.details && <p className="dk-body">{r.details}</p>}
-          {r.photos?.length > 0 && (
+          {r.photos?.some(isHttps) && (
             <div className="dk-photos">
-              {r.photos.map((p) => (
+              {r.photos.filter(isHttps).map((p) => (
                 <a key={p} href={p} target="_blank" rel="noopener" className="dk-thumb"><img src={`${p}?w=320`} alt="" /></a>
               ))}
             </div>
@@ -86,7 +89,7 @@ function PlanCard({ plan, replyTo }: { plan: Plan; replyTo?: string | null }) {
     <>
       <p className="dk-plan"><strong>{plan.name}</strong> <span className="pill dk-done">{plan.fee && plan.fee > 0 ? `$${plan.fee}/mo` : 'free'}</span></p>
       {plan.includes && plan.includes.length > 0 && <ul className="dk-incl">{plan.includes.map((x) => <li key={x}>{x}</li>)}</ul>}
-      {replyTo && <p className="empty">questions? <a className="dk-link" href={`mailto:${replyTo}`}>email david</a></p>}
+      {replyTo && /^[^\s@<>"]+@[^\s@<>"]+$/.test(replyTo) && <p className="empty">questions? <a className="dk-link" href={`mailto:${replyTo}`}>email david</a></p>}
     </>
   );
 }

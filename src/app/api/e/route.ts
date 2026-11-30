@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { clientIp, cookieName, validToken } from '@/server/auth';
 import { recordEvent } from '@/server/analytics';
+import { overLimit } from '@/server/rate';
 
 const kinds = new Set(['view', 'click']);
 
@@ -10,6 +11,8 @@ export async function POST(request: Request) {
     if (!kinds.has(String(body.kind))) return new Response(null, { status: 204 });
     // the owner's own visits (signed in to /admin on this browser) are left out
     if (await validToken((await cookies()).get(cookieName)?.value)) return new Response(null, { status: 204 });
+    // far more than a person browsing can produce; past this, events are dropped so a script can't bloat the stats
+    if (await overLimit('event', clientIp(request), 300, 10 * 60 * 1000)) return new Response(null, { status: 204 });
     await recordEvent(
       request,
       {

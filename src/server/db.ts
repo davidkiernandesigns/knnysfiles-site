@@ -18,6 +18,8 @@ const schema = [
   'CREATE INDEX IF NOT EXISTS events_ts ON events(ts)',
   'CREATE TABLE IF NOT EXISTS media (key TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, ts INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS rate_hits (bucket TEXT NOT NULL, key TEXT NOT NULL, ts INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS rate_hits_lookup ON rate_hits(bucket, key, ts)',
 ];
 
 /* The tables create themselves the first time a cold Worker touches the database, so there is no migration step to forget. */

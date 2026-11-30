@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom';
 import { useContent } from '@/content/context';
 import { EASE, isSmall, prefersReducedMotion } from '@/lib';
 import { sourceLabel } from '@/track';
+import { SiteLink } from './SiteLink';
 import { Chevron } from './Icons';
 import { SplitTitle, useWindowOpen } from './Motion';
 import { useScrollTo } from './Providers';
@@ -111,6 +112,7 @@ function InquiryForm({ onSent }: { onSent: () => void }) {
       <button className="button" type="submit" disabled={status === 'sending'}>
         {status === 'sending' ? <><span className="spinner" />sending</> : 'send inquiry'}
       </button>
+      <p className="form-note">your details are only used to reply about your shoot. <SiteLink href="/privacy">privacy</SiteLink></p>
       {status === 'failed' && (
         <p className="helper" role="alert">that didn&apos;t send. try again, or dm {about.instagramHandle}.</p>
       )}
