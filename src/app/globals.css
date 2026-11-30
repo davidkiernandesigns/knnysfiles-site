@@ -201,7 +201,7 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 .icon:hover .icon-label small, .icon:focus-visible .icon-label small { color: var(--black); }
 
 /* project thumbnails: each cover photo sits on the desktop like a picture file, and opens its set */
-.shots { display: flex; justify-content: center; align-items: flex-end; gap: clamp(16px, 2.2vw, 32px); flex-wrap: wrap; width: 100%; max-width: 1100px; }
+.shots { display: flex; justify-content: center; align-items: flex-start; gap: clamp(16px, 2.2vw, 32px); flex-wrap: wrap; width: 100%; max-width: 1100px; }
 .shot { width: clamp(150px, 16vw, 220px); height: auto; gap: 10px; padding-top: 0; }
 .shot-art {
   position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px;
@@ -209,6 +209,9 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
   transform: scale(calc(1 + (var(--dock, 1) - 1) * .4)); transition: transform .16s ease-out, border-color .15s;
 }
 .shot-art img { object-fit: cover; transition: transform .5s var(--ease); }
+/* long folder names wrap onto a second centered line, with the photo count right after the name */
+.shot .icon-label { display: block; max-width: 100%; text-align: center; text-wrap: balance; }
+.shot .icon-label small { margin-left: 5px; white-space: nowrap; }
 .shot:hover .shot-art, .shot:focus-visible .shot-art { border-color: var(--accent); }
 .shot:hover .shot-art img { transform: scale(1.05); }
 

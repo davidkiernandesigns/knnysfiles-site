@@ -22,7 +22,7 @@ function Shot({ photo, label, sizes, onRatio }: { photo: Photo; label?: boolean;
 }
 
 /* Quick Look: a window over the grid with the whole photo, arrows, and the file details in the title bar. */
-function QuickLook({ photos, index, onIndex, onClose }: { photos: Photo[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+function QuickLook({ photos, index, dimensions, onIndex, onClose }: { photos: Photo[]; index: number; dimensions: string; onIndex: (i: number) => void; onClose: () => void }) {
   const total = photos.length;
   const photo = photos[index];
   const swipeStart = useRef<number | null>(null);
@@ -71,7 +71,7 @@ function QuickLook({ photos, index, onIndex, onClose }: { photos: Photo[]; index
             </div>
             <span className="title">{photo.file}</span>
           </div>
-          <span className="ql-meta">{[photo.date, photo.location].filter((x) => x && !x.startsWith('[')).join(' · ')}</span>
+          <span className="ql-meta">{[photo.date, photo.location, dimensions].filter((x) => x && !x.startsWith('[')).join(' · ')}</span>
         </div>
         <div
           className="ql-stage"
@@ -167,7 +167,7 @@ export function Gallery({ project }: { project: Project }) {
       </div>
       <BackLink className="back-pill" aria-label="close folder, back to work"><Back />work</BackLink>
       <AnimatePresence>
-        {open !== null && <QuickLook key="ql" photos={photos} index={open} onIndex={setOpen} onClose={close} />}
+        {open !== null && <QuickLook key="ql" photos={photos} index={open} dimensions={site.photoDimensions} onIndex={setOpen} onClose={close} />}
       </AnimatePresence>
     </section>
   );
