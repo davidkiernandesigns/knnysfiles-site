@@ -94,6 +94,7 @@ export function cleanContent(input: unknown): Content | null {
       location: str(x?.location, 160),
       tone: tones.includes(x?.tone as Tone) ? (x.tone as Tone) : tones[i % tones.length],
       ...(size(x?.w) && size(x?.h) ? { w: size(x?.w), h: size(x?.h) } : {}),
+      ...(typeof x?.sig === 'string' && /^[a-f0-9]{16,64}$/.test(x.sig) ? { sig: x.sig } : {}),
     }));
     projects.push({ slug, name, order: projects.length + 1, cover: src(p.cover) || seed.projects[0].cover, description: str(p.description, 1500), photos });
   }

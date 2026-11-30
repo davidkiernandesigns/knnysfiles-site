@@ -14,6 +14,7 @@ export type Photo = {
   tone: Tone;
   w?: number; // pixel size, so the grid can lay photos out before they load
   h?: number;
+  sig?: string; // fingerprint of the original file, so the editor can spot a photo uploaded twice
 };
 
 export type Project = {

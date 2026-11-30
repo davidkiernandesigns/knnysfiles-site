@@ -1,111 +1,100 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { defaultTheme, type Content, type Photo, type Project, type Theme, type Tone } from '@/content/site';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { defaultTheme, type Content, type Theme } from '@/content/site';
+import { ColorField, ColorPreview, colorFields, Field, Picture, readability } from './fields';
+import { FolderEditor, newUid, type EPhoto, type EProject } from './FolderEditor';
 import { uploadImage } from './upload';
 
-const tones: Tone[] = ['mocha', 'taupe', 'umber', 'stone'];
+/* The editor works on a copy of the content where every folder and photo has a temporary id, so photos can be dragged,
+   selected and undone reliably. The ids never leave the browser: the server keeps only the fields it knows. */
+type EContent = Omit<Content, 'projects'> & { projects: EProject[] };
 
-/* small previews, so the editor never loads full-size photos */
-const thumb = (src: string) =>
-  src.startsWith('/media/') ? `${src}?w=320` : src.startsWith('https://images.unsplash.com/') ? `${src}?w=240&q=60&auto=format&fit=max` : src;
+/* ids from position, so the server render and the browser agree. new folders and photos get random ones. */
+const withIds = (c: Content): EContent => ({
+  ...c,
+  projects: c.projects.map((p, i) => ({ ...p, uid: `f${i}`, photos: p.photos.map((x, j) => ({ ...x, uid: `f${i}p${j}` }) as EPhoto) })),
+});
+const strip = (c: EContent): Content => ({
+  ...c,
+  projects: c.projects.map(({ uid: _u, photos, ...p }) => ({ ...p, photos: photos.map(({ uid: _x, ...x }) => x) })),
+});
+const same = (a: EContent, b: EContent) => JSON.stringify(strip(a)) === JSON.stringify(strip(b));
 
-const move = <T,>(list: T[], from: number, to: number) => {
-  if (to < 0 || to >= list.length) return list;
-  const next = [...list];
-  next.splice(to, 0, next.splice(from, 1)[0]);
-  return next;
+const DRAFT = 'knnys-cms-draft';
+type Draft = { at: number; content: Content };
+const readDraft = (): Draft | null => {
+  try {
+    const raw = localStorage.getItem(DRAFT);
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+};
+const writeDraft = (content: Content | null) => {
+  try {
+    if (content) localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), content }));
+    else localStorage.removeItem(DRAFT);
+  } catch {
+    /* private window or storage full: the draft backup is a convenience only */
+  }
 };
 
-function Field({ label, value, onChange, wide, area }: { label: string; value: string; onChange: (v: string) => void; wide?: boolean; area?: boolean }) {
-  return (
-    <label className={`lab${wide ? ' wide' : ''}`}>
-      {label}
-      {area ? <textarea value={value} onChange={(e) => onChange(e.target.value)} /> : <input value={value} onChange={(e) => onChange(e.target.value)} />}
-    </label>
-  );
-}
+/* instagram.com/knnysfiles → @knnysfiles */
+const handleFrom = (url: string) => {
+  try {
+    const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return '';
+    const name = u.pathname.split('/').filter(Boolean)[0];
+    return name && /^[A-Za-z0-9._]{1,30}$/.test(name) ? `@${name}` : '';
+  } catch {
+    return '';
+  }
+};
 
-function Picture({ src, label, onFile, busy, off }: { src: string; label: string; onFile: (file: File) => void; busy: boolean; off?: boolean }) {
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (file) onFile(file);
-  };
-  return (
-    <div className="picture">
-      {src ? <img src={thumb(src)} alt="" /> : <span className="ph tone-taupe" />}
-      <label className="btn ghost small">
-        {busy ? 'uploading…' : label}
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} disabled={busy || off} hidden />
-      </label>
-    </div>
-  );
-}
-
-const colorFields: { key: keyof Theme; label: string; hint: string }[] = [
-  { key: 'background', label: 'background', hint: 'the page and windows' },
-  { key: 'text', label: 'text', hint: 'words, the wordmark, photo borders' },
-  { key: 'highlight', label: 'highlight', hint: 'folders, selected items, the instagram icon' },
-  { key: 'accent', label: 'buttons', hint: 'buttons, links, hover labels' },
-];
-
-function ColorField({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (v: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  return (
-    <div className="color-field">
-      <input type="color" aria-label={`${label} color`} value={value} onChange={(e) => onChange(e.target.value)} />
-      <label className="lab">
-        {label}
-        <input
-          value={text}
-          spellCheck={false}
-          onChange={(e) => {
-            const v = e.target.value.trim();
-            setText(v);
-            const full = v.startsWith('#') ? v : `#${v}`;
-            if (/^#[0-9a-f]{6}$/i.test(full)) onChange(full.toLowerCase());
-          }}
-          onBlur={() => setText(value)}
-        />
-        <small>{hint}</small>
-      </label>
-    </div>
-  );
-}
-
-/* a tiny copy of the home page in the chosen colors, so a change can be judged before it goes live */
-function ColorPreview({ theme }: { theme: Theme }) {
-  return (
-    <div className="color-preview" style={{ background: theme.background, color: theme.text }} aria-hidden="true">
-      <div className="cp-bar" style={{ background: `color-mix(in srgb, ${theme.background} 94%, ${theme.text})` }}>
-        <i style={{ background: theme.accent }} /><i style={{ background: theme.highlight }} /><i style={{ background: theme.text, opacity: 0.35 }} />
-      </div>
-      <b>knnysfiles</b>
-      <div className="cp-row">
-        <span className="cp-folder" style={{ background: theme.highlight }} />
-        <span className="cp-label">weddings</span>
-        <span className="cp-btn" style={{ background: theme.accent, color: theme.background }}>book a shoot</span>
-      </div>
-    </div>
-  );
-}
+type Undo = { label: string; before: EContent; at: number };
 
 export function ContentEditor({ initial, connected, uploads }: { initial: Content; connected: boolean; uploads: boolean }) {
-  const [content, setContent] = useState(initial);
-  const [dirty, setDirty] = useState(false);
-  const [status, setStatus] = useState('');
-  const [failed, setFailed] = useState(false);
+  const [content, setContent] = useState<EContent>(() => withIds(initial));
+  const [saved, setSaved] = useState<EContent>(content);
+  const [status, setStatus] = useState<{ text: string; tone?: 'err' | 'ok'; link?: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState('');
-  const [open, setOpen] = useState<number | null>(initial.projects[0] ? 0 : null);
-  const saving = useRef(false);
+  const [open, setOpen] = useState<string | null>(content.projects[0]?.uid ?? null);
+  const [undo, setUndo] = useState<Undo | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [shortcut, setShortcut] = useState('');
+  useEffect(() => setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'ctrl S'), []);
+  const contentRef = useRef(content);
+  contentRef.current = content;
 
-  const change = (fn: (c: Content) => Content) => {
+  const dirty = !same(content, saved);
+
+  /* ---------- changes, with undo for anything that removes or overwrites ---------- */
+  const change = useCallback((fn: (c: EContent) => EContent, undoLabel?: string) => {
+    if (undoLabel) setUndo({ label: undoLabel, before: contentRef.current, at: Date.now() });
     setContent(fn);
-    setDirty(true);
-    setStatus('');
-  };
+    setStatus(null);
+  }, []);
+
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 10000);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  /* ---------- draft backup in this browser, so a closed tab doesn't lose work ---------- */
+  useEffect(() => {
+    const d = readDraft();
+    if (d && JSON.stringify(d.content) !== JSON.stringify(initial)) setDraft(d);
+    else writeDraft(null);
+  }, [initial]);
+
+  useEffect(() => {
+    if (draft) return; // don't overwrite a draft the owner hasn't decided about yet
+    const t = setTimeout(() => writeDraft(dirty ? strip(content) : null), 600);
+    return () => clearTimeout(t);
+  }, [content, dirty, draft]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
@@ -113,111 +102,166 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  /* ---------- saving ---------- */
+  const save = useCallback(async () => {
+    if (saving || !connected) return;
+    setSaving(true);
+    setStatus(null);
+    const response = await fetch('/api/admin/content', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(strip(contentRef.current)),
+    }).catch(() => null);
+    const data = (await response?.json().catch(() => null)) as { content?: Content; error?: string } | null;
+    if (response?.ok && data?.content) {
+      const next = withIds(data.content);
+      // keep the same folder open after the ids are refreshed
+      const openIndex = contentRef.current.projects.findIndex((p) => p.uid === open);
+      setContent(next);
+      setSaved(next);
+      setOpen(openIndex >= 0 ? next.projects[openIndex]?.uid ?? null : null);
+      setUndo(null);
+      writeDraft(null);
+      setStatus({ text: 'saved. the site is updated.', tone: 'ok', link: true });
+    } else {
+      setStatus({ text: data?.error ?? 'could not save. check your connection and try again.', tone: 'err' });
+    }
+    setSaving(false);
+  }, [connected, open, saving]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (dirty) save();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dirty, save]);
+
+  /* ---------- helpers ---------- */
   const setSite = <K extends keyof Content['site']>(key: K, value: Content['site'][K]) => change((c) => ({ ...c, site: { ...c.site, [key]: value } }));
   const setColor = (key: keyof Theme, value: string) => change((c) => ({ ...c, site: { ...c.site, theme: { ...c.site.theme, [key]: value } } }));
   const setAbout = <K extends keyof Content['about']>(key: K, value: Content['about'][K]) => change((c) => ({ ...c, about: { ...c.about, [key]: value } }));
-  const setProject = (index: number, patch: Partial<Project>) =>
-    change((c) => ({ ...c, projects: c.projects.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
-  const setPhoto = (pi: number, xi: number, patch: Partial<Photo>) =>
-    change((c) => ({
-      ...c,
-      projects: c.projects.map((p, i) => (i === pi ? { ...p, photos: p.photos.map((x, j) => (j === xi ? { ...x, ...patch } : x)) } : p)),
-    }));
+  const updateFolder = (uid: string) => (fn: (p: EProject) => EProject, undoLabel?: string) =>
+    change((c) => ({ ...c, projects: c.projects.map((p) => (p.uid === uid ? fn(p) : p)) }), undoLabel);
 
-  /* older photos were saved without their size; read it off the thumbnail so the public grid can lay them out
-     before they load. it rides along with the next save and doesn't count as an unsaved change on its own. */
-  const measure = (pi: number, xi: number, img: HTMLImageElement) => {
-    const { naturalWidth: nw, naturalHeight: nh } = img;
-    if (!nw || !nh) return;
-    // thumbnails are scaled copies, so keep the shape at a nominal 2000px long edge
-    const scale = 2000 / Math.max(nw, nh);
-    setContent((c) => ({
+  /* sizes read off thumbnails for older photos: saved with the next change, never counted as one */
+  const measure = (folder: string) => (uid: string, w: number, h: number) => {
+    const fill = (c: EContent): EContent => ({
       ...c,
-      projects: c.projects.map((p, i) => (i === pi ? { ...p, photos: p.photos.map((x, j) => (j === xi && !(x.w && x.h) ? { ...x, w: Math.round(nw * scale), h: Math.round(nh * scale) } : x)) } : p)),
-    }));
+      projects: c.projects.map((p) => (p.uid !== folder ? p : { ...p, photos: p.photos.map((x) => (x.uid === uid && !(x.w && x.h) ? { ...x, w, h } : x)) })),
+    });
+    setContent(fill);
+    setSaved(fill);
   };
 
   const run = async (label: string, job: () => Promise<void>) => {
     setBusy(label);
-    setFailed(false);
-    setStatus('');
     try {
       await job();
     } catch (error) {
-      setFailed(true);
-      setStatus(error instanceof Error ? error.message : 'something went wrong');
+      setStatus({ text: error instanceof Error ? error.message : 'that upload failed', tone: 'err' });
     }
     setBusy('');
   };
 
-  const addProject = () => {
-    const name = `folder ${content.projects.length + 1}`;
-    // the link is made from the name when it is first saved, then stays put
-    change((c) => ({ ...c, projects: [...c.projects, { slug: '', name, order: c.projects.length + 1, cover: c.projects[0]?.cover ?? '/assets/wedding.jpg', description: '', photos: [] }] }));
-    setOpen(content.projects.length);
+  const addFolder = () => {
+    const uid = newUid();
+    change((c) => ({
+      ...c,
+      projects: [...c.projects, { uid, slug: '', name: `new folder ${c.projects.length + 1}`, order: c.projects.length + 1, cover: c.projects[0]?.cover ?? '/assets/wedding.jpg', description: '', photos: [] }],
+    }));
+    setOpen(uid);
+    setTimeout(() => document.getElementById(`folder-${uid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
 
-  const addPhotos = (pi: number, files: FileList) =>
-    run(`photos-${pi}`, async () => {
-      const list = Array.from(files).filter((f) => f.type.startsWith('image/'));
-      for (const file of list) {
-        const up = await uploadImage(file, 2000);
-        const photo: Photo = {
-          file: file.name.replace(/[^\w.-]+/g, '_').slice(0, 100) || 'photo.jpg',
-          image: up.src,
-          alt: '',
-          date: '',
-          location: '',
-          tone: tones[Math.floor(Math.random() * tones.length)],
-          w: up.width,
-          h: up.height,
-        };
-        change((c) => ({ ...c, projects: c.projects.map((p, i) => (i === pi ? { ...p, photos: [...p.photos, photo] } : p)) }));
-      }
-    });
-
-  const save = async () => {
-    if (saving.current) return;
-    saving.current = true;
-    setBusy('save');
-    setFailed(false);
-    const response = await fetch('/api/admin/content', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(content),
-    }).catch(() => null);
-    const data = (await response?.json().catch(() => null)) as { content?: Content; error?: string } | null;
-    if (response?.ok && data?.content) {
-      setContent(data.content);
-      setDirty(false);
-      setStatus('saved. the site is updated.');
-    } else {
-      setFailed(true);
-      setStatus(data?.error ?? 'could not save, try again');
-    }
-    setBusy('');
-    saving.current = false;
+  const movePhotos = (from: string) => (uids: string[], to: string) => {
+    const ids = new Set(uids);
+    const target = content.projects.find((p) => p.uid === to)?.name ?? 'the other folder';
+    change((c) => {
+      const moving = c.projects.find((p) => p.uid === from)?.photos.filter((x) => ids.has(x.uid)) ?? [];
+      return {
+        ...c,
+        projects: c.projects.map((p) =>
+          p.uid === from ? { ...p, photos: p.photos.filter((x) => !ids.has(x.uid)) } : p.uid === to ? { ...p, photos: [...p.photos, ...moving] } : p),
+      };
+    }, `moved ${uids.length} ${uids.length === 1 ? 'photo' : 'photos'} to ${target}`);
   };
 
   const { site, about, projects } = content;
   const missingAlt = projects.reduce((n, p) => n + p.photos.filter((x) => x.image && !x.alt.trim()).length, 0);
+  const handle = handleFrom(about.instagramUrl);
+  const handleMismatch = handle && about.instagramHandle.trim() && handle.toLowerCase() !== about.instagramHandle.trim().toLowerCase();
+  const themeIsDefault = JSON.stringify(site.theme) === JSON.stringify(defaultTheme);
 
   return (
     <>
       {!uploads && <p className="note">photo uploads are off because there is no storage connected. you can still edit all the text, reorder folders and photos, and remove photos.</p>}
-      {!connected && <p className="note">the database isn&apos;t connected here, so saving is turned off. on Cloudflare it connects through the DB and MEDIA bindings.</p>}
+      {!connected && <p className="note">the database isn&apos;t connected here, so saving is turned off. on Cloudflare it connects through the DB binding.</p>}
+      {draft && (
+        <div className="note draft-note" role="status">
+          <span>you have unsaved changes from {new Date(draft.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} that were never saved.</span>
+          <span className="row-actions">
+            <button type="button" className="btn small" onClick={() => { setContent(withIds(draft.content)); setDraft(null); }}>bring them back</button>
+            <button type="button" className="btn ghost small" onClick={() => { writeDraft(null); setDraft(null); }}>discard</button>
+          </span>
+        </div>
+      )}
 
-      <section className="card">
-        <h2>site</h2>
+      <nav className="cms-nav" aria-label="content sections">
+        <a href="#site">site</a>
+        <a href="#colors">colors</a>
+        <a href="#about">about</a>
+        <a href="#folders">folders</a>
+        <span className="cms-nav-folders">
+          {projects.map((p) => (
+            <a key={p.uid} href={`#folder-${p.uid}`} onClick={() => setOpen(p.uid)}>
+              {p.name}
+              {p.photos.some((x) => x.image && !x.alt.trim()) && <i className="dot" aria-label="has photos missing a description" />}
+            </a>
+          ))}
+        </span>
+      </nav>
+
+      <section className="card" id="site" aria-labelledby="site-h">
+        <h2 id="site-h">site</h2>
         <div className="fields">
-          <Field label="name" value={site.name} onChange={(v) => setSite('name', v)} />
+          <Field label="name" hint="the big wordmark, the menu and the footer" value={site.name} onChange={(v) => setSite('name', v)} />
           <Field label="city" value={site.city} onChange={(v) => setSite('city', v)} />
-          <Field label="tagline" value={site.tagline} onChange={(v) => setSite('tagline', v)} wide />
-          <Field label="email" value={site.email} onChange={(v) => setSite('email', v)} />
-          <Field label="short email (shown on phones)" value={site.emailShort} onChange={(v) => setSite('emailShort', v)} />
-          <Field label="inquiry form intro" value={site.inquiryIntro} onChange={(v) => setSite('inquiryIntro', v)} wide area />
-          <Field label="photo dimensions line (quick look)" value={site.photoDimensions} onChange={(v) => setSite('photoDimensions', v)} wide />
-          <Field label="instagram link (the instagram icon on the home page, the menu and the footer)" value={about.instagramUrl} onChange={(v) => setAbout('instagramUrl', v)} wide />
+          <Field label="tagline" hint="read aloud by screen readers on the home page, and shown on phones" value={site.tagline} onChange={(v) => setSite('tagline', v)} wide />
+          <Field label="email" inputMode="email" value={site.email} onChange={(v) => setSite('email', v)} />
+          <Field label="short email" hint="used on phones, where the full one doesn't fit" inputMode="email" value={site.emailShort} onChange={(v) => setSite('emailShort', v)} />
+          <Field label="intro above the inquiry form" value={site.inquiryIntro} onChange={(v) => setSite('inquiryIntro', v)} wide area />
+          <Field label="camera size" hint="shown with each photo when a visitor opens it, e.g. 6000 × 4000 px" value={site.photoDimensions} onChange={(v) => setSite('photoDimensions', v)} />
+          <Field
+            label="instagram link"
+            hint="the instagram icon on the home page, the menu and the footer"
+            inputMode="url"
+            value={about.instagramUrl}
+            onChange={(v) => {
+              const next = handleFrom(v);
+              const current = handleFrom(about.instagramUrl);
+              change((c) => ({
+                ...c,
+                about: {
+                  ...c.about,
+                  instagramUrl: v,
+                  // keep the handle in step with the link, unless it was set to something else on purpose
+                  instagramHandle: next && (!c.about.instagramHandle.trim() || c.about.instagramHandle.trim().toLowerCase() === current.toLowerCase()) ? next : c.about.instagramHandle,
+                },
+              }));
+            }}
+          />
+          <Field
+            label="instagram handle"
+            hint={handleMismatch
+              ? <span className="warn-text">the link goes to {handle}, not {about.instagramHandle}. <button type="button" className="link" onClick={() => setAbout('instagramHandle', handle)}>use {handle}</button></span>
+              : 'the link text, e.g. @knnysfiles'}
+            value={about.instagramHandle}
+            onChange={(v) => setAbout('instagramHandle', v)}
+          />
         </div>
         <h3>home page photo</h3>
         <Picture
@@ -227,110 +271,97 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
           onFile={(file) =>
             run('hero', async () => {
               const [large, small] = [await uploadImage(file, 2560), await uploadImage(file, 1000)];
-              change((c) => ({ ...c, site: { ...c.site, heroWallpaper: large, heroWallpaperSmall: small } }));
+              change((c) => ({ ...c, site: { ...c.site, heroWallpaper: large, heroWallpaperSmall: small } }), 'replaced the home page photo');
             })
           }
         />
       </section>
 
-      <section className="card">
+      <section className="card" id="colors" aria-labelledby="colors-h">
         <div className="card-head">
-          <h2>colors</h2>
-          <button type="button" className="btn ghost small" onClick={() => change((c) => ({ ...c, site: { ...c.site, theme: defaultTheme } }))}
-            disabled={JSON.stringify(site.theme) === JSON.stringify(defaultTheme)}>reset to the original colors</button>
+          <h2 id="colors-h">colors</h2>
+          <button type="button" className="btn ghost small" disabled={themeIsDefault}
+            onClick={() => change((c) => ({ ...c, site: { ...c.site, theme: defaultTheme } }), 'reset the colors')}>reset to the original colors</button>
         </div>
         <p className="empty">four colors run the whole site. lighter and darker shades (panels, lines, small text) are mixed from them automatically.</p>
         <div className="colors">
           <div className="color-fields">
             {colorFields.map((f) => (
-              <ColorField key={f.key} label={f.label} hint={f.hint} value={site.theme[f.key]} onChange={(v) => setColor(f.key, v)} />
+              <ColorField key={f.key} label={f.label} hint={f.hint} value={site.theme[f.key]} check={readability(site.theme, f.key)} onChange={(v) => setColor(f.key, v)} />
             ))}
           </div>
-          <ColorPreview theme={site.theme} />
+          <ColorPreview theme={site.theme} name={site.name} />
         </div>
       </section>
 
-      <section className="card">
-        <h2>about</h2>
+      <section className="card" id="about" aria-labelledby="about-h">
+        <h2 id="about-h">about</h2>
         <div className="fields">
-          <Field label="statement" value={about.bioLead} onChange={(v) => setAbout('bioLead', v)} wide area />
+          <Field label="statement" hint="the big line in the about window" value={about.bioLead} onChange={(v) => setAbout('bioLead', v)} wide area />
           <Field label="bio" value={about.bioBody} onChange={(v) => setAbout('bioBody', v)} wide area />
-          <Field label="photo file name (shown in the window title)" value={about.portraitFile} onChange={(v) => setAbout('portraitFile', v)} />
-          <Field label="photo description (for screen readers)" value={about.portraitAlt} onChange={(v) => setAbout('portraitAlt', v)} />
-          <Field label="instagram handle (the link text, e.g. @knnysfiles)" value={about.instagramHandle} onChange={(v) => setAbout('instagramHandle', v)} wide />
+          <Field label="portrait file name" hint="shown in the title bar above the portrait" value={about.portraitFile} onChange={(v) => setAbout('portraitFile', v)} />
+          <Field label="portrait description" hint="read aloud by screen readers" value={about.portraitAlt} onChange={(v) => setAbout('portraitAlt', v)} />
         </div>
         <Picture
           src={about.portrait}
           label="replace portrait"
           busy={busy === 'portrait'} off={!uploads}
-          onFile={(file) => run('portrait', async () => setAbout('portrait', (await uploadImage(file, 1600)).src))}
+          onFile={(file) => run('portrait', async () => { const up = await uploadImage(file, 1600); change((c) => ({ ...c, about: { ...c.about, portrait: up.src } }), 'replaced the portrait'); })}
         />
       </section>
 
-      <div className="adm-head">
-        <h2 style={{ fontSize: 34 }}>folders</h2>
-        <button type="button" className="btn ghost" onClick={addProject}>add a folder</button>
+      <div className="adm-head" id="folders">
+        <div>
+          <h2 className="folders-title">folders</h2>
+          <p>{projects.length} folders · {projects.reduce((n, p) => n + p.photos.length, 0)} photos{missingAlt ? ` · ${missingAlt} need a description` : ''}</p>
+        </div>
+        <button type="button" className="btn ghost" onClick={addFolder}>add a folder</button>
       </div>
 
-      {projects.map((p, pi) => (
-        <section className="card folder-card" key={pi}>
-          <header>
-            <input aria-label="folder name" value={p.name} onChange={(e) => setProject(pi, { name: e.target.value })} />
-            <span className="pill">{p.photos.length} photos</span>
-            <button type="button" className="btn ghost small" aria-label="move folder up" onClick={() => change((c) => ({ ...c, projects: move(c.projects, pi, pi - 1) }))}>↑</button>
-            <button type="button" className="btn ghost small" aria-label="move folder down" onClick={() => change((c) => ({ ...c, projects: move(c.projects, pi, pi + 1) }))}>↓</button>
-            <button type="button" className="btn ghost small" onClick={() => setOpen(open === pi ? null : pi)}>{open === pi ? 'collapse' : 'edit'}</button>
-          </header>
-
-          {open === pi && (
-            <>
-              <Field label="description (shown in the gallery info panel)" value={p.description} onChange={(v) => setProject(pi, { description: v })} area />
-              <h3>folder cover</h3>
-              <Picture src={p.cover} label="replace cover" busy={busy === `cover-${pi}`} off={!uploads} onFile={(file) => run(`cover-${pi}`, async () => setProject(pi, { cover: (await uploadImage(file, 1000)).src }))} />
-
-              <h3>photos</h3>
-              <label className="drop">
-                {busy === `photos-${pi}` ? 'uploading…' : 'add photos (choose one or many)'}
-                <input type="file" multiple accept="image/jpeg,image/png,image/webp" hidden disabled={Boolean(busy) || !uploads} onChange={(e) => { const f = e.target.files; if (f?.length) addPhotos(pi, f); e.target.value = ''; }} />
-              </label>
-              <div className="photos">
-                {p.photos.map((x, xi) => (
-                  <div className="photo" key={x.file + xi}>
-                    {x.image ? <img className="thumb" src={thumb(x.image)} alt="" onLoad={x.w && x.h ? undefined : (e) => measure(pi, xi, e.currentTarget)} /> : <span className={`thumb tone-${x.tone}`}>placeholder</span>}
-                    <div className="meta">
-                      <Field label="file name" value={x.file} onChange={(v) => setPhoto(pi, xi, { file: v })} />
-                      <Field label="date" value={x.date} onChange={(v) => setPhoto(pi, xi, { date: v })} />
-                      <Field label="location" value={x.location} onChange={(v) => setPhoto(pi, xi, { location: v })} />
-                      <div className="wide"><Field label={x.image && !x.alt.trim() ? 'description for screen readers (needed)' : 'description for screen readers'} value={x.alt} onChange={(v) => setPhoto(pi, xi, { alt: v })} /></div>
-                    </div>
-                    <div className="ctl">
-                      <button type="button" className="btn ghost small" aria-label="move photo up" onClick={() => change((c) => ({ ...c, projects: c.projects.map((q, i) => (i === pi ? { ...q, photos: move(q.photos, xi, xi - 1) } : q)) }))}>↑</button>
-                      <button type="button" className="btn ghost small" aria-label="move photo down" onClick={() => change((c) => ({ ...c, projects: c.projects.map((q, i) => (i === pi ? { ...q, photos: move(q.photos, xi, xi + 1) } : q)) }))}>↓</button>
-                      <label className="btn ghost small">
-                        {busy === `photo-${pi}-${xi}` ? '…' : x.image ? 'replace' : 'add image'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={!uploads} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(`photo-${pi}-${xi}`, async () => { const up = await uploadImage(f, 2000); setPhoto(pi, xi, { image: up.src, w: up.width, h: up.height }); }); }} />
-                      </label>
-                      <button type="button" className="btn danger small" onClick={() => change((c) => ({ ...c, projects: c.projects.map((q, i) => (i === pi ? { ...q, photos: q.photos.filter((_, j) => j !== xi) } : q)) }))}>remove</button>
-                    </div>
-                  </div>
-                ))}
-                {!p.photos.length && <p className="empty">no photos yet.</p>}
-              </div>
-
-              <div className="row-actions">
-                <button type="button" className="btn danger small" onClick={() => change((c) => ({ ...c, projects: c.projects.filter((_, i) => i !== pi) }))}>delete this folder</button>
-                <span className="empty">{p.slug ? `its page is /work/${p.slug}, and that link stays the same if you rename it.` : 'its page link is made from the name when you save.'}</span>
-              </div>
-            </>
-          )}
-        </section>
+      {projects.map((p, i) => (
+        <FolderEditor
+          key={p.uid}
+          project={p}
+          index={i}
+          count={projects.length}
+          folders={projects.map((f) => ({ uid: f.uid, name: f.name }))}
+          uploads={uploads}
+          open={open === p.uid}
+          onToggle={() => setOpen(open === p.uid ? null : p.uid)}
+          update={updateFolder(p.uid)}
+          movePhotos={movePhotos(p.uid)}
+          moveFolder={(dir) => change((c) => {
+            const next = [...c.projects];
+            const to = i + dir;
+            if (to < 0 || to >= next.length) return c;
+            next.splice(to, 0, next.splice(i, 1)[0]);
+            return { ...c, projects: next };
+          })}
+          removeFolder={() => change((c) => ({ ...c, projects: c.projects.filter((x) => x.uid !== p.uid) }), `deleted the ${p.name} folder`)}
+          measure={measure(p.uid)}
+        />
       ))}
 
       <div className="savebar">
-        <span className={failed ? 'err' : undefined} role="status">
-          {status || (busy && busy !== 'save' ? 'uploading…' : dirty ? 'unsaved changes' : missingAlt ? `${missingAlt} photos need a description` : 'all saved')}
-        </span>
-        <button type="button" className="btn" onClick={save} disabled={!dirty || !connected || Boolean(busy)}>{busy === 'save' ? 'saving…' : 'save changes'}</button>
+        {undo ? (
+          <span className="undo" role="status">
+            {undo.label}.
+            <button type="button" className="link" onClick={() => { setContent(undo.before); setUndo(null); }}>undo</button>
+          </span>
+        ) : (
+          <span className={status?.tone === 'err' ? 'err' : status?.tone === 'ok' ? 'ok' : undefined} role="status">
+            {status ? (
+              <>
+                {status.text}
+                {status.link && <> <a className="link" href="/" target="_blank" rel="noopener">view the site ↗</a></>}
+              </>
+            ) : busy ? 'uploading…' : dirty ? 'unsaved changes' : missingAlt ? `all saved · ${missingAlt} photos need a description` : 'all saved'}
+          </span>
+        )}
+        <button type="button" className="btn" onClick={save} disabled={!dirty || !connected || saving || Boolean(busy)}>
+          {saving ? 'saving…' : 'save changes'}
+          {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
+        </button>
       </div>
     </>
   );

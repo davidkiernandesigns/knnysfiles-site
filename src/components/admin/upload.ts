@@ -35,3 +35,9 @@ export async function uploadImage(file: File, maxWidth: number, forRequest = fal
   if (!response.ok || !data.src) throw new Error(data.error ?? 'upload failed');
   return { src: data.src, width, height };
 }
+
+/* a short fingerprint of the original file, taken before it is shrunk, so the same photo is recognised if it is added again */
+export async function fingerprint(file: File) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+  return Array.from(digest.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+}
