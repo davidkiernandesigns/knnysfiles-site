@@ -26,8 +26,8 @@ function ProjectShot({ project, index }: { project: Project; index: number }) {
   );
 }
 
-/* macOS Dock magnification: icons swell as the pointer passes over their row. Each row (the project photos, the
-   desktop icons) magnifies on its own, so pointing at a photo never swells the icon underneath it. Mouse and trackpad only. */
+/* macOS Dock magnification for the small desktop icons (about.txt, instagram): they swell as the pointer passes over
+   their row. The project photos don't use it; only the photo under the pointer reacts. Mouse and trackpad only. */
 function useDock() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -98,12 +98,12 @@ export function Hero() {
           <p className="hero-tag">{site.tagline}</p>
         </div>
         <div className="icons" ref={dock}>
-          <div className="shots" data-dock="260">
+          <div className="shots">
             {projects.map((p, i) => (
               <ProjectShot key={p.slug} project={p} index={i} />
             ))}
           </div>
-          <div className="desk-icons" data-dock="170">
+          <div className="desk-icons" data-dock="120">
             <SiteLink className="icon" href="/#about" style={{ '--i': projects.length } as CSSProperties}>
               <span className="icon-art"><TextIcon /></span>
               <span className="icon-label">about.txt</span>

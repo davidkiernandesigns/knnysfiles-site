@@ -206,13 +206,17 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 .shot-art {
   position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px;
   background: var(--umber); border: 3px solid var(--oat); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
-  transform: scale(calc(1 + (var(--dock, 1) - 1) * .4)); transition: transform .16s ease-out, border-color .15s;
+  transform: none; transition: transform .25s var(--ease), border-color .15s, box-shadow .25s var(--ease);
 }
 .shot-art img { object-fit: cover; transition: transform .5s var(--ease); }
 /* long folder names wrap onto a second centered line, with the photo count right after the name */
 .shot .icon-label { display: block; max-width: 100%; text-align: center; text-wrap: balance; }
 .shot .icon-label small { margin-left: 5px; white-space: nowrap; }
 .shot:hover .shot-art, .shot:focus-visible .shot-art { border-color: var(--accent); }
+/* only the photo under the pointer reacts: it lifts above its neighbours and the picture eases in */
+.shot { position: relative; }
+.shot:hover, .shot:focus-visible { z-index: 1; }
+.shot:hover .shot-art, .shot:focus-visible .shot-art { transform: scale(1.04); box-shadow: 0 20px 44px rgba(0, 0, 0, .55); }
 .shot:hover .shot-art img { transform: scale(1.05); }
 
 /* the tagline is read aloud on desktop and shown on phones, where the wordmark has room above it */
@@ -510,6 +514,9 @@ html[data-preload] { overflow: hidden; }
   .icon:hover .icon-label { background: none; color: var(--oat); }
   .icon:active { transform: translateY(-4px); }
   .icon:active .icon-label { background: var(--accent); color: var(--black); }
+  .shot:hover .shot-art { transform: none; border-color: var(--oat); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); }
+  .shot:hover .shot-art img { transform: none; }
+  .shot:active .shot-art { border-color: var(--accent); }
   .folder:hover .print-front { transform: rotate(-2deg); }
   .folder:hover .print-back { transform: rotate(3deg); }
   .folder:active .print-front { transform: rotate(-2deg) translateY(-22.4%); }
