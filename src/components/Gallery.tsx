@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { Photo, Project } from '@/content/site';
 import { useContent } from '@/content/context';
+import { breakable } from '@/lib';
 import { BackLink } from './GrowProvider';
 import { Back, Forward } from './Icons';
 import { useMenu } from './Providers';
@@ -35,8 +36,20 @@ function QuickLook({ photos, index, dimensions, onIndex, onClose }: { photos: Ph
     return () => before?.focus({ preventScroll: true });
   }, []);
 
+  const dialog = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Tab' && dialog.current) {
+        // keep keyboard focus inside quick look while it is open
+        const stops = Array.from(dialog.current.querySelectorAll<HTMLElement>('button:not([disabled])'));
+        const first = stops[0];
+        const last = stops[stops.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        else if (!dialog.current.contains(document.activeElement)) { event.preventDefault(); first?.focus(); }
+        return;
+      }
       if (event.key === 'ArrowRight') step(1);
       else if (event.key === 'ArrowLeft') step(-1);
       else if (event.key === 'Escape' || event.key === ' ') {
@@ -59,7 +72,7 @@ function QuickLook({ photos, index, dimensions, onIndex, onClose }: { photos: Ph
   };
 
   return (
-    <motion.div className="ql" role="dialog" aria-modal="true" aria-label={`${photo.file}, photo ${index + 1} of ${total}`}
+    <motion.div ref={dialog} className="ql" role="dialog" aria-modal="true" aria-label={`${photo.file}, photo ${index + 1} of ${total}`}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
       <div className="ql-scrim" onClick={onClose} />
       <motion.div className="ql-window window" initial={{ scale: 0.94, y: 14 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 8 }} transition={{ duration: 0.24, ease: [0.22, 0.8, 0.24, 1] }}>
@@ -132,7 +145,7 @@ export function Gallery({ project }: { project: Project }) {
           <Sidebar active={slug} />
           <div className="wall-pane">
             <header className="wall-head">
-              <h2>{name}</h2>
+              <h2>{breakable(name)}</h2>
               <span>{total} {total === 1 ? 'photo' : 'photos'}</span>
               {intro && <p>{intro}</p>}
             </header>
@@ -146,7 +159,7 @@ export function Gallery({ project }: { project: Project }) {
                       type="button"
                       className="tile"
                       style={{ '--r': r.toFixed(4), '--i': Math.min(i, 16) } as CSSProperties}
-                      aria-label={`open ${p.alt || p.file}`}
+                      aria-label={`open photo ${i + 1} of ${total}${p.alt ? `: ${p.alt}` : ''}`}
                       onClick={() => setOpen(i)}
                     >
                       <span className="tile-box">

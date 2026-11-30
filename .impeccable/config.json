@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-30T06:29:16.308Z",
+        "reason": "incumbent type system: Inter body with League Gothic display comes from the approved Figma v3 design that predates this session; changing it is a redesign, not part of these client notes"
+      }
+    ]
+  }
+}

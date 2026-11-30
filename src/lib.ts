@@ -7,3 +7,6 @@ export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const isSmall = () => typeof window !== 'undefined' && window.matchMedia(SMALL).matches;
+
+/* lets a long folder name like "Wedding/Engagement Archive" wrap after the slash instead of overflowing its box */
+export const breakable = (name: string) => name.replace(/\//g, '/​');

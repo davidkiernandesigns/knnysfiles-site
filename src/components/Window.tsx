@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useContent } from '@/content/context';
 import { projectPath } from '@/content/site';
+import { breakable } from '@/lib';
 import { BackLink } from './GrowProvider';
 import { Back, Forward, SideFolder } from './Icons';
 import { CloseDot } from './CloseDot';
@@ -43,7 +44,7 @@ export function Sidebar({ active }: { active?: string }) {
         : <SiteLink className="side-item selected" href="/#work"><SideFolder />all files</SiteLink>}
       {projects.map((p) => (
         <SiteLink key={p.slug} className={`side-item${active === p.slug ? ' selected' : ''}`} href={projectPath(p.slug)}>
-          <SideFolder />{p.name}
+          <SideFolder /><span>{breakable(p.name)}</span>
         </SiteLink>
       ))}
       <span className="side-label">{site.name}</span>

@@ -26,44 +26,49 @@ function ProjectShot({ project, index }: { project: Project; index: number }) {
   );
 }
 
-/* macOS Dock magnification: icons swell as the pointer passes over the row. Mouse and trackpad only. */
+/* macOS Dock magnification: icons swell as the pointer passes over their row. Each row (the project photos, the
+   desktop icons) magnifies on its own, so pointing at a photo never swells the icon underneath it. Mouse and trackpad only. */
 function useDock() {
-  const row = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const box = row.current;
-    if (!box || prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    const arts = Array.from(box.querySelectorAll<HTMLElement>('.icon-art'));
-    let x: number | null = null;
-    let frame = 0;
-    const apply = () => {
-      frame = 0;
-      for (const art of arts) {
-        if (x === null) {
-          art.style.removeProperty('--dock');
-          continue;
+    const root = box.current;
+    if (!root || prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const cleanups = Array.from(root.querySelectorAll<HTMLElement>('[data-dock]')).map((row) => {
+      const arts = Array.from(row.querySelectorAll<HTMLElement>('.icon-art'));
+      const reach = Number(row.dataset.dock) || 170;
+      let x: number | null = null;
+      let frame = 0;
+      const apply = () => {
+        frame = 0;
+        for (const art of arts) {
+          if (x === null) {
+            art.style.removeProperty('--dock');
+            continue;
+          }
+          const r = art.getBoundingClientRect();
+          const d = Math.min(1, Math.abs(x - (r.left + r.width / 2)) / reach);
+          art.style.setProperty('--dock', (1 + 0.42 * (Math.cos(d * Math.PI) + 1) / 2).toFixed(3));
         }
-        const r = art.getBoundingClientRect();
-        const d = Math.min(1, Math.abs(x - (r.left + r.width / 2)) / 170);
-        art.style.setProperty('--dock', (1 + 0.42 * (Math.cos(d * Math.PI) + 1) / 2).toFixed(3));
-      }
-    };
-    const move = (e: MouseEvent) => {
-      x = e.clientX;
-      if (!frame) frame = requestAnimationFrame(apply);
-    };
-    const leave = () => {
-      x = null;
-      if (!frame) frame = requestAnimationFrame(apply);
-    };
-    box.addEventListener('mousemove', move);
-    box.addEventListener('mouseleave', leave);
-    return () => {
-      cancelAnimationFrame(frame);
-      box.removeEventListener('mousemove', move);
-      box.removeEventListener('mouseleave', leave);
-    };
+      };
+      const move = (e: MouseEvent) => {
+        x = e.clientX;
+        if (!frame) frame = requestAnimationFrame(apply);
+      };
+      const leave = () => {
+        x = null;
+        if (!frame) frame = requestAnimationFrame(apply);
+      };
+      row.addEventListener('mousemove', move);
+      row.addEventListener('mouseleave', leave);
+      return () => {
+        cancelAnimationFrame(frame);
+        row.removeEventListener('mousemove', move);
+        row.removeEventListener('mouseleave', leave);
+      };
+    });
+    return () => cleanups.forEach((fn) => fn());
   }, []);
-  return row;
+  return box;
 }
 
 export function Hero() {
@@ -74,9 +79,11 @@ export function Hero() {
     prefersReducedMotion() ? 0 : y * rate * (isSmall() ? 0.35 : 1);
   const wallY = useTransform(scrollY, drift(0.28));
   const titleY = useTransform(scrollY, drift(0.12));
-  const wordOpacity = useTransform(scrollY, (y) =>
-    typeof window === 'undefined' || prefersReducedMotion() ? 1 : clamp(1 - y / (window.innerHeight * 0.75), 0, 1),
-  );
+  const wordOpacity = useTransform(scrollY, (y) => {
+    if (typeof window === 'undefined' || prefersReducedMotion() || !window.innerHeight) return 1;
+    const o = clamp(1 - y / (window.innerHeight * 0.75), 0, 1);
+    return Number.isFinite(o) ? o : 1; // never NaN, which also kept the server and client render from matching
+  });
 
   return (
     <section className="hero" id="top">
@@ -91,12 +98,12 @@ export function Hero() {
           <p className="hero-tag">{site.tagline}</p>
         </div>
         <div className="icons" ref={dock}>
-          <div className="shots">
+          <div className="shots" data-dock="260">
             {projects.map((p, i) => (
               <ProjectShot key={p.slug} project={p} index={i} />
             ))}
           </div>
-          <div className="desk-icons">
+          <div className="desk-icons" data-dock="170">
             <SiteLink className="icon" href="/#about" style={{ '--i': projects.length } as CSSProperties}>
               <span className="icon-art"><TextIcon /></span>
               <span className="icon-label">about.txt</span>

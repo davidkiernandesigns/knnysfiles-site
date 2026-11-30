@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useContent } from '@/content/context';
 import { projectPath } from '@/content/site';
-import { EASE, isSmall } from '@/lib';
+import { EASE, isSmall, breakable } from '@/lib';
 import { useMenu } from './Providers';
 import { SiteImage } from './SiteImage';
 import { SiteLink } from './SiteLink';
@@ -80,7 +80,7 @@ function Menu({ button }: { button: React.RefObject<HTMLButtonElement | null> })
           <div className="menu-list" data-lenis-prevent>
             {projects.map((p) => (
               <SiteLink key={p.slug} {...row(p.slug)} className={`${row(p.slug).className} big`} href={projectPath(p.slug)}>
-                {p.name}<small>{p.photos.length}</small>
+                <span className="menu-name">{breakable(p.name)}</span><small>{p.photos.length}</small>
               </SiteLink>
             ))}
             <SiteLink {...row('about')} className={`${row('about').className} small`} href="/#about">about.txt</SiteLink>
