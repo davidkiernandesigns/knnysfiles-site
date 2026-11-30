@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import type { Content, Photo, Project, Tone } from '@/content/site';
+import { defaultTheme, type Content, type Photo, type Project, type Theme, type Tone } from '@/content/site';
 import { uploadImage } from './upload';
 
 const tones: Tone[] = ['mocha', 'taupe', 'umber', 'stone'];
@@ -43,6 +43,55 @@ function Picture({ src, label, onFile, busy, off }: { src: string; label: string
   );
 }
 
+const colorFields: { key: keyof Theme; label: string; hint: string }[] = [
+  { key: 'background', label: 'background', hint: 'the page and windows' },
+  { key: 'text', label: 'text', hint: 'words, the wordmark, photo borders' },
+  { key: 'highlight', label: 'highlight', hint: 'folders, selected items, the instagram icon' },
+  { key: 'accent', label: 'buttons', hint: 'buttons, links, hover labels' },
+];
+
+function ColorField({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <div className="color-field">
+      <input type="color" aria-label={`${label} color`} value={value} onChange={(e) => onChange(e.target.value)} />
+      <label className="lab">
+        {label}
+        <input
+          value={text}
+          spellCheck={false}
+          onChange={(e) => {
+            const v = e.target.value.trim();
+            setText(v);
+            const full = v.startsWith('#') ? v : `#${v}`;
+            if (/^#[0-9a-f]{6}$/i.test(full)) onChange(full.toLowerCase());
+          }}
+          onBlur={() => setText(value)}
+        />
+        <small>{hint}</small>
+      </label>
+    </div>
+  );
+}
+
+/* a tiny copy of the home page in the chosen colors, so a change can be judged before it goes live */
+function ColorPreview({ theme }: { theme: Theme }) {
+  return (
+    <div className="color-preview" style={{ background: theme.background, color: theme.text }} aria-hidden="true">
+      <div className="cp-bar" style={{ background: `color-mix(in srgb, ${theme.background} 94%, ${theme.text})` }}>
+        <i style={{ background: theme.accent }} /><i style={{ background: theme.highlight }} /><i style={{ background: theme.text, opacity: 0.35 }} />
+      </div>
+      <b>knnysfiles</b>
+      <div className="cp-row">
+        <span className="cp-folder" style={{ background: theme.highlight }} />
+        <span className="cp-label">weddings</span>
+        <span className="cp-btn" style={{ background: theme.accent, color: theme.background }}>book a shoot</span>
+      </div>
+    </div>
+  );
+}
+
 export function ContentEditor({ initial, connected, uploads }: { initial: Content; connected: boolean; uploads: boolean }) {
   const [content, setContent] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -65,6 +114,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
   }, [dirty]);
 
   const setSite = <K extends keyof Content['site']>(key: K, value: Content['site'][K]) => change((c) => ({ ...c, site: { ...c.site, [key]: value } }));
+  const setColor = (key: keyof Theme, value: string) => change((c) => ({ ...c, site: { ...c.site, theme: { ...c.site.theme, [key]: value } } }));
   const setAbout = <K extends keyof Content['about']>(key: K, value: Content['about'][K]) => change((c) => ({ ...c, about: { ...c.about, [key]: value } }));
   const setProject = (index: number, patch: Partial<Project>) =>
     change((c) => ({ ...c, projects: c.projects.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
@@ -73,6 +123,19 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
       ...c,
       projects: c.projects.map((p, i) => (i === pi ? { ...p, photos: p.photos.map((x, j) => (j === xi ? { ...x, ...patch } : x)) } : p)),
     }));
+
+  /* older photos were saved without their size; read it off the thumbnail so the public grid can lay them out
+     before they load. it rides along with the next save and doesn't count as an unsaved change on its own. */
+  const measure = (pi: number, xi: number, img: HTMLImageElement) => {
+    const { naturalWidth: nw, naturalHeight: nh } = img;
+    if (!nw || !nh) return;
+    // thumbnails are scaled copies, so keep the shape at a nominal 2000px long edge
+    const scale = 2000 / Math.max(nw, nh);
+    setContent((c) => ({
+      ...c,
+      projects: c.projects.map((p, i) => (i === pi ? { ...p, photos: p.photos.map((x, j) => (j === xi && !(x.w && x.h) ? { ...x, w: Math.round(nw * scale), h: Math.round(nh * scale) } : x)) } : p)),
+    }));
+  };
 
   const run = async (label: string, job: () => Promise<void>) => {
     setBusy(label);
@@ -106,6 +169,8 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
           date: '',
           location: '',
           tone: tones[Math.floor(Math.random() * tones.length)],
+          w: up.width,
+          h: up.height,
         };
         change((c) => ({ ...c, projects: c.projects.map((p, i) => (i === pi ? { ...p, photos: [...p.photos, photo] } : p)) }));
       }
@@ -151,7 +216,8 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
           <Field label="email" value={site.email} onChange={(v) => setSite('email', v)} />
           <Field label="short email (shown on phones)" value={site.emailShort} onChange={(v) => setSite('emailShort', v)} />
           <Field label="inquiry form intro" value={site.inquiryIntro} onChange={(v) => setSite('inquiryIntro', v)} wide area />
-          <Field label="photo dimensions line (gallery info panel)" value={site.photoDimensions} onChange={(v) => setSite('photoDimensions', v)} wide />
+          <Field label="photo dimensions line (quick look)" value={site.photoDimensions} onChange={(v) => setSite('photoDimensions', v)} wide />
+          <Field label="instagram link (the instagram icon on the home page, the menu and the footer)" value={about.instagramUrl} onChange={(v) => setAbout('instagramUrl', v)} wide />
         </div>
         <h3>home page photo</h3>
         <Picture
@@ -168,14 +234,30 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
       </section>
 
       <section className="card">
+        <div className="card-head">
+          <h2>colors</h2>
+          <button type="button" className="btn ghost small" onClick={() => change((c) => ({ ...c, site: { ...c.site, theme: defaultTheme } }))}
+            disabled={JSON.stringify(site.theme) === JSON.stringify(defaultTheme)}>reset to the original colors</button>
+        </div>
+        <p className="empty">four colors run the whole site. lighter and darker shades (panels, lines, small text) are mixed from them automatically.</p>
+        <div className="colors">
+          <div className="color-fields">
+            {colorFields.map((f) => (
+              <ColorField key={f.key} label={f.label} hint={f.hint} value={site.theme[f.key]} onChange={(v) => setColor(f.key, v)} />
+            ))}
+          </div>
+          <ColorPreview theme={site.theme} />
+        </div>
+      </section>
+
+      <section className="card">
         <h2>about</h2>
         <div className="fields">
           <Field label="statement" value={about.bioLead} onChange={(v) => setAbout('bioLead', v)} wide area />
           <Field label="bio" value={about.bioBody} onChange={(v) => setAbout('bioBody', v)} wide area />
           <Field label="photo file name (shown in the window title)" value={about.portraitFile} onChange={(v) => setAbout('portraitFile', v)} />
           <Field label="photo description (for screen readers)" value={about.portraitAlt} onChange={(v) => setAbout('portraitAlt', v)} />
-          <Field label="instagram handle" value={about.instagramHandle} onChange={(v) => setAbout('instagramHandle', v)} />
-          <Field label="instagram link" value={about.instagramUrl} onChange={(v) => setAbout('instagramUrl', v)} />
+          <Field label="instagram handle (the link text, e.g. @knnysfiles)" value={about.instagramHandle} onChange={(v) => setAbout('instagramHandle', v)} wide />
         </div>
         <Picture
           src={about.portrait}
@@ -214,7 +296,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
               <div className="photos">
                 {p.photos.map((x, xi) => (
                   <div className="photo" key={x.file + xi}>
-                    {x.image ? <img className="thumb" src={thumb(x.image)} alt="" /> : <span className={`thumb tone-${x.tone}`}>placeholder</span>}
+                    {x.image ? <img className="thumb" src={thumb(x.image)} alt="" onLoad={x.w && x.h ? undefined : (e) => measure(pi, xi, e.currentTarget)} /> : <span className={`thumb tone-${x.tone}`}>placeholder</span>}
                     <div className="meta">
                       <Field label="file name" value={x.file} onChange={(v) => setPhoto(pi, xi, { file: v })} />
                       <Field label="date" value={x.date} onChange={(v) => setPhoto(pi, xi, { date: v })} />
@@ -226,7 +308,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
                       <button type="button" className="btn ghost small" aria-label="move photo down" onClick={() => change((c) => ({ ...c, projects: c.projects.map((q, i) => (i === pi ? { ...q, photos: move(q.photos, xi, xi + 1) } : q)) }))}>↓</button>
                       <label className="btn ghost small">
                         {busy === `photo-${pi}-${xi}` ? '…' : x.image ? 'replace' : 'add image'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={!uploads} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(`photo-${pi}-${xi}`, async () => setPhoto(pi, xi, { image: (await uploadImage(f, 2000)).src })); }} />
+                        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={!uploads} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(`photo-${pi}-${xi}`, async () => { const up = await uploadImage(f, 2000); setPhoto(pi, xi, { image: up.src, w: up.width, h: up.height }); }); }} />
                       </label>
                       <button type="button" className="btn danger small" onClick={() => change((c) => ({ ...c, projects: c.projects.map((q, i) => (i === pi ? { ...q, photos: q.photos.filter((_, j) => j !== xi) } : q)) }))}>remove</button>
                     </div>

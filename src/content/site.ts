@@ -12,6 +12,8 @@ export type Photo = {
   date: string;
   location: string;
   tone: Tone;
+  w?: number; // pixel size, so the grid can lay photos out before they load
+  h?: number;
 };
 
 export type Project = {
@@ -40,9 +42,20 @@ export const placeholderDescription = '[a few lines on this set: where it was sh
 
 export type Wallpaper = { src: string; width: number; height: number };
 
+/* The four site colors, editable in /admin. Every other shade (panels, lines, secondary text) is mixed from these in globals.css. */
+export type Theme = { background: string; text: string; highlight: string; accent: string };
+
+export const defaultTheme: Theme = {
+  background: '#0e0e0d', // dark off-black
+  text: '#e3dac9', // bone
+  highlight: '#2152d6', // cobalt blue: folders, selections
+  accent: '#cfff5e', // bright green: buttons, the thing to click
+};
+
 export type SiteDoc = {
   name: string; tagline: string; city: string; email: string; emailShort: string;
   heroWallpaper: Wallpaper; heroWallpaperSmall: Wallpaper; inquiryIntro: string; photoDimensions: string;
+  theme: Theme;
 };
 
 export type AboutDoc = {
@@ -62,6 +75,7 @@ export const site: SiteDoc = {
   heroWallpaperSmall: { src: '/assets/hero-sm.jpg', width: 1000, height: 563 },
   inquiryIntro: "tell me about the shoot and i'll reply with availability and pricing.",
   photoDimensions: '6000 × 4000 px',
+  theme: defaultTheme,
 };
 
 export const about: AboutDoc = {

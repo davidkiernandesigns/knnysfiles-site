@@ -34,4 +34,6 @@ export type Env = {
   IMAGES: ImagesBinding | null;
   adminPassword: string;
   webhook: string;
+  studioUrl: string;
+  studioKey: string;
 };

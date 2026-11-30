@@ -27,7 +27,9 @@ sign in at `/admin` with the password.
 
 - **overview**: visitors, page views, inquiries and conversion, a daily chart, where visitors come from, utm campaigns, folders opened, devices, countries, link clicks. no cookies. a visitor is a daily hash of address and browser, and the address is never stored. your own visits while signed in are left out, and visitors with do not track or global privacy control on are not counted.
 - **inquiries**: everything from the book a shoot form, with status (new, replied, booked, done, lost), private notes, search and a reply button. each one records where the visitor came from.
-- **content**: site text, home photo, about, folders and photos. upload, reorder, rename and delete. photos are shrunk in the browser before upload. changes go live when you hit save.
+- **content**: site text, home photo, the instagram link, site colors, about, folders and photos. upload, reorder, rename and delete. photos are shrunk in the browser before upload. changes go live when you hit save.
+  - **colors**: four colors (background, text, highlight, buttons) run the whole site. every other shade is mixed from them in `globals.css`, so one change recolors everything. "reset to the original colors" puts back off-black, bone, cobalt and green. the admin itself always keeps the original colors, so a bad pick can't make it unreadable.
+- **david kiernan designs**: change requests to david (with photos and urgency), his replies and status, site health, this month's numbers and the care plan. it talks to david's studio os from the server; the browser never sees the key, and only monthly totals leave the site.
 
 tag links for campaigns like `https://knnysfiles.com/?utm_source=instagram&utm_medium=bio&utm_campaign=launch` and they show up in overview and on any inquiry that comes from that visit.
 
@@ -47,6 +49,8 @@ then set up what the admin needs. wrangler creates the database on deploy. if it
     "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "knnysfiles-media" }],
 
 and add the admin password as a secret on the worker (dashboard: settings, variables and secrets, or `npx wrangler secret put ADMIN_PASSWORD`). pick a long one. five wrong tries locks an address out for ten minutes.
+
+**david kiernan designs tab.** `STUDIO_URL` is set in `wrangler.jsonc`. add the site key as a secret: `npx wrangler secret put STUDIO_KEY`. the key comes from studio os: websites, this site, "connect studio tab". the site's live address has to be filled in there too, or photos attached to requests are dropped. until the key is set the tab says it isn't connected yet.
 
 optional: `INQUIRY_WEBHOOK_URL` as a secret sends a copy of each inquiry to a webhook (slack, zapier, an email service). inquiries are always saved to the database either way.
 

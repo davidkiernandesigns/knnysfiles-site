@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { DkMark } from './DkMark';
 
 const links = [
   { href: '/admin', label: 'overview' },
@@ -28,6 +29,11 @@ export function AdminNav({ fresh }: { fresh: number }) {
             {l.href === '/admin/inquiries' && fresh > 0 ? <em>{fresh}</em> : null}
           </Link>
         ))}
+        <Link href="/admin/studio" className="dk-tab" aria-current={pathname === '/admin/studio' ? 'page' : undefined}>
+          <DkMark />
+          <span className="long">david kiernan designs</span>
+          <span className="short">studio</span>
+        </Link>
       </nav>
       <span className="right">
         <a href="/" target="_blank" rel="noopener">view site</a>

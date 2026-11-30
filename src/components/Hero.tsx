@@ -7,17 +7,21 @@ import { useContent } from '@/content/context';
 import { projectPath } from '@/content/site';
 import { clamp, isSmall, prefersReducedMotion } from '@/lib';
 import { useGrowClick } from './GrowProvider';
-import { AliasIcon, FolderIcon, TextIcon } from './Icons';
+import type { Project } from '@/content/site';
+import { AliasIcon, TextIcon } from './Icons';
 import { SiteLink } from './SiteLink';
-import { Wallpaper } from './SiteImage';
+import { SiteImage, Wallpaper } from './SiteImage';
 
-function FolderLink({ slug, label, index }: { slug: string; label: string; index: number }) {
+/* A project's cover photo sitting on the desktop like a picture file. Clicking it grows the window out of the photo. */
+function ProjectShot({ project, index }: { project: Project; index: number }) {
   const art = useRef<HTMLSpanElement>(null);
-  const open = useGrowClick(slug, 'icon', art);
+  const open = useGrowClick(project.slug, 'icon', art);
   return (
-    <Link className="icon" href={projectPath(slug)} style={{ '--i': index } as CSSProperties} onClick={open}>
-      <span className="icon-art" ref={art} data-grow-icon={slug}><FolderIcon /></span>
-      <span className="icon-label">{label}</span>
+    <Link className="icon shot" href={projectPath(project.slug)} style={{ '--i': index } as CSSProperties} onClick={open} aria-label={`open ${project.name}, ${project.photos.length} photos`}>
+      <span className="icon-art shot-art" ref={art} data-grow-icon={project.slug}>
+        <SiteImage src={project.cover} alt="" sizes="(max-width: 767px) 45vw, 220px" />
+      </span>
+      <span className="icon-label">{project.name}<small>{project.photos.length}</small></span>
     </Link>
   );
 }
@@ -87,17 +91,21 @@ export function Hero() {
           <p className="hero-tag">{site.tagline}</p>
         </div>
         <div className="icons" ref={dock}>
-          {projects.map((p, i) => (
-            <FolderLink key={p.slug} slug={p.slug} label={p.name} index={i} />
-          ))}
-          <SiteLink className="icon" href="/#about" style={{ '--i': 4 } as CSSProperties}>
-            <span className="icon-art"><TextIcon /></span>
-            <span className="icon-label">about.txt</span>
-          </SiteLink>
-          <a className="icon" href={about.instagramUrl} target="_blank" rel="noopener" style={{ '--i': 5 } as CSSProperties}>
-            <span className="icon-art"><AliasIcon /></span>
-            <span className="icon-label">instagram</span>
-          </a>
+          <div className="shots">
+            {projects.map((p, i) => (
+              <ProjectShot key={p.slug} project={p} index={i} />
+            ))}
+          </div>
+          <div className="desk-icons">
+            <SiteLink className="icon" href="/#about" style={{ '--i': projects.length } as CSSProperties}>
+              <span className="icon-art"><TextIcon /></span>
+              <span className="icon-label">about.txt</span>
+            </SiteLink>
+            <a className="icon" href={about.instagramUrl} target="_blank" rel="noopener" style={{ '--i': projects.length + 1 } as CSSProperties}>
+              <span className="icon-art"><AliasIcon /></span>
+              <span className="icon-label">instagram</span>
+            </a>
+          </div>
         </div>
       </motion.div>
     </section>

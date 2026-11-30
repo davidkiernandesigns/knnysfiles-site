@@ -8,5 +8,7 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "knnysfiles-site" }],
   "images": { "binding": "IMAGES" },
   "d1_databases": [{ "binding": "DB", "database_name": "knnysfiles-db" }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // the David Kiernan Designs tab in /admin talks to Studio OS here. STUDIO_KEY is a secret (see README).
+  "vars": { "STUDIO_URL": "https://dk-studio-os.davidnk-business.workers.dev" }
 }

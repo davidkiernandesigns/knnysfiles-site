@@ -1,186 +1,174 @@
 'use client';
 
-import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { useLenis } from 'lenis/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { Photo, Project } from '@/content/site';
 import { useContent } from '@/content/context';
-import { prefersReducedMotion } from '@/lib';
 import { BackLink } from './GrowProvider';
-import { Back, Forward, GalleryIcon, Grid, List } from './Icons';
+import { Back, Forward } from './Icons';
 import { useMenu } from './Providers';
 import { SiteImage } from './SiteImage';
 import { SiteLink } from './SiteLink';
 import { PathBar, Sidebar, TitleBar } from './Window';
 
-type View = 'icons' | 'list' | 'gallery';
+/* width / height. Photos saved from /admin carry their size; older ones are measured once they load. */
+const ratioOf = (p: Photo) => (p.w && p.h ? p.w / p.h : 1.5);
 
-function Shot({ photo, label, sizes }: { photo: Photo; label?: boolean; sizes: string }) {
-  if (photo.image) return <SiteImage src={photo.image} alt={label ? photo.alt : ''} sizes={sizes} />;
-  return <span className={`ph tone-${photo.tone}`}>{label ? photo.alt : ''}</span>;
+function Shot({ photo, label, sizes, onRatio }: { photo: Photo; label?: boolean; sizes: string; onRatio?: (r: number) => void }) {
+  if (!photo.image) return <span className={`ph tone-${photo.tone}`}>{label ? photo.alt : ''}</span>;
+  const measure = onRatio ? (img: HTMLImageElement) => img.naturalWidth && img.naturalHeight && onRatio(img.naturalWidth / img.naturalHeight) : undefined;
+  return <SiteImage src={photo.image} alt={label ? photo.alt : ''} sizes={sizes} onLoad={measure} />;
 }
 
-const viewButtons: { id: View; label: string; Icon: () => React.JSX.Element }[] = [
-  { id: 'icons', label: 'icon view', Icon: Grid },
-  { id: 'list', label: 'list view', Icon: List },
-  { id: 'gallery', label: 'gallery view', Icon: GalleryIcon },
-];
+/* Quick Look: a window over the grid with the whole photo, arrows, and the file details in the title bar. */
+function QuickLook({ photos, index, onIndex, onClose }: { photos: Photo[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+  const total = photos.length;
+  const photo = photos[index];
+  const swipeStart = useRef<number | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const step = useCallback((d: number) => onIndex((index + d + total) % total), [index, onIndex, total]);
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => before?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') step(1);
+      else if (event.key === 'ArrowLeft') step(-1);
+      else if (event.key === 'Escape' || event.key === ' ') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, step]);
+
+  /* the photos either side load in the background so the arrows feel instant */
+  const near = [index, (index + 1) % total, (index - 1 + total) % total];
+
+  const swipeEnd = (event: PointerEvent) => {
+    if (swipeStart.current === null) return;
+    const dx = event.clientX - swipeStart.current;
+    swipeStart.current = null;
+    if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+  };
+
+  return (
+    <motion.div className="ql" role="dialog" aria-modal="true" aria-label={`${photo.file}, photo ${index + 1} of ${total}`}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+      <div className="ql-scrim" onClick={onClose} />
+      <motion.div className="ql-window window" initial={{ scale: 0.94, y: 14 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 8 }} transition={{ duration: 0.24, ease: [0.22, 0.8, 0.24, 1] }}>
+        <div className="title-bar">
+          <div className="title-left">
+            <div className="dots">
+              <button ref={closeRef} type="button" aria-label="close photo" onClick={onClose} />
+              <i /><i />
+            </div>
+            <span className="title">{photo.file}</span>
+          </div>
+          <span className="ql-meta">{[photo.date, photo.location].filter((x) => x && !x.startsWith('[')).join(' · ')}</span>
+        </div>
+        <div
+          className="ql-stage"
+          onPointerDown={(e) => { if (e.pointerType !== 'mouse') swipeStart.current = e.clientX; }}
+          onPointerUp={swipeEnd}
+          onPointerCancel={() => { swipeStart.current = null; }}
+        >
+          {near.map((i) => (
+            <div className={`ql-slide${i === index ? ' on' : ''}`} key={photos[i].file + i} aria-hidden={i !== index}>
+              <Shot photo={photos[i]} label={i === index} sizes="(max-width: 767px) 100vw, 80vw" />
+            </div>
+          ))}
+          <div className="slide-control">
+            <button type="button" aria-label="previous photo" onClick={() => step(-1)}><Back /></button>
+            <span aria-live="polite">{index + 1} of {total}</span>
+            <button type="button" aria-label="next photo" onClick={() => step(1)}><Forward /></button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 export function Gallery({ project }: { project: Project }) {
   const { site } = useContent();
   const { photos, name, slug, description } = project;
   const total = photos.length;
   const { open: menuOpen } = useMenu();
-  const [index, setIndex] = useState(0);
-  const [view, setView] = useState<View>('gallery');
-  const [seen, setSeen] = useState<Set<number>>(() => new Set([0, 1, photos.length - 1]));
-  const indexRef = useRef(0);
-  const stage = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  const swipeStart = useRef<number | null>(null);
-  const offset = useMotionValue(0);
-  const x = useTransform(offset, (v) => `${v}%`);
+  const lenis = useLenis();
+  const [open, setOpen] = useState<number | null>(null);
+  const [ratios, setRatios] = useState<Record<number, number>>({});
 
-  const show = useCallback(
-    async (to: number, mode: 'slide' | 'instant' = 'slide') => {
-      const from = indexRef.current;
-      indexRef.current = to;
-      setIndex(to);
-      /* full-size photos load on demand: the current one and its neighbours */
-      setSeen((s) => new Set([...s, to, (to + 1) % total, (to - 1 + total) % total]));
-      const target = -to * 100;
-      if (mode === 'instant' || prefersReducedMotion()) {
-        offset.set(target);
-      } else if (Math.abs(to - from) > 1 && stage.current) {
-        /* wrapping past the ends cuts through a quick fade instead of racing across every photo */
-        await animate(stage.current, { opacity: 0 }, { duration: 0.14 });
-        offset.set(target);
-        await animate(stage.current, { opacity: 1 }, { duration: 0.14 });
-      } else {
-        animate(offset, target, { duration: 0.38, ease: 'easeInOut' });
-      }
-    },
-    [offset, total],
-  );
-
-  const step = useCallback((d: number) => show((indexRef.current + d + total) % total), [show, total]);
+  const measured = useCallback((i: number, r: number) => {
+    setRatios((m) => (Math.abs((m[i] ?? 0) - r) < 0.01 ? m : { ...m, [i]: r }));
+  }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (menuOpen || view !== 'gallery') return;
-      if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement)?.tagName)) return;
-      if (event.key === 'ArrowRight') step(1);
-      if (event.key === 'ArrowLeft') step(-1);
+    if (open === null) return;
+    lenis?.stop();
+    document.body.classList.add('locked');
+    return () => {
+      lenis?.start();
+      document.body.classList.remove('locked');
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [menuOpen, step, view]);
+  }, [open, lenis]);
 
-  useEffect(() => {
-    const el = strip.current;
-    const thumb = el?.children[index] as HTMLElement | undefined;
-    if (!el || !thumb || el.scrollWidth <= el.clientWidth) return;
-    el.scrollTo({ left: thumb.offsetLeft - (el.clientWidth - thumb.offsetWidth) / 2, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [index]);
+  useEffect(() => { if (menuOpen) setOpen(null); }, [menuOpen]);
 
-  const swipeEnd = (event: PointerEvent) => {
-    if (swipeStart.current === null) return;
-    const dx = event.clientX - swipeStart.current;
-    swipeStart.current = null;
-    if (Math.abs(dx) > 40 && !(event.target as HTMLElement).closest('.slide-control')) step(dx < 0 ? 1 : -1);
-  };
-
-  const openPhoto = (i: number) => {
-    setView('gallery');
-    show(i, 'instant');
-  };
-
-  const photo = photos[index];
-  const views = (
-    <div className="views" role="group" aria-label="view">
-      {viewButtons.map(({ id, label, Icon }) => (
-        <button key={id} type="button" aria-pressed={view === id} aria-label={label} onClick={() => setView(id)}>
-          <Icon />
-        </button>
-      ))}
-    </div>
-  );
+  const close = useCallback(() => setOpen(null), []);
+  const intro = description && !description.startsWith('[') ? description : '';
 
   return (
     <section className="project-stage">
       <h1 className="visually-hidden">{name}</h1>
-      <div className="window" data-view={view}>
-        <TitleBar title={name} back views={views} />
+      <div className="window">
+        <TitleBar title={name} back />
         <div className="gallery">
           <Sidebar active={slug} />
-          <div className="viewer">
-            <motion.div
-              ref={stage}
-              className="stage"
-              aria-roledescription="carousel"
-              onPointerDown={(e) => { swipeStart.current = e.clientX; }}
-              onPointerUp={swipeEnd}
-              onPointerCancel={() => { swipeStart.current = null; }}
-            >
-              <motion.div className="rail" style={{ x }}>
-                {photos.map((p, i) => (
-                  <div className="slide" key={p.file}>
-                    {seen.has(i) && <Shot photo={p} label sizes="(max-width: 1023px) 100vw, 862px" />}
-                  </div>
-                ))}
-              </motion.div>
-              <div className="slide-control">
-                <button type="button" aria-label="previous photo" onClick={() => step(-1)}><Back /></button>
-                <span aria-live="polite">{index + 1} of {total}</span>
-                <button type="button" aria-label="next photo" onClick={() => step(1)}><Forward /></button>
+          <div className="wall-pane">
+            <header className="wall-head">
+              <h2>{name}</h2>
+              <span>{total} {total === 1 ? 'photo' : 'photos'}</span>
+              {intro && <p>{intro}</p>}
+            </header>
+            {total ? (
+              <div className="wall">
+                {photos.map((p, i) => {
+                  const r = p.w && p.h ? ratioOf(p) : ratios[i] ?? ratioOf(p);
+                  return (
+                    <button
+                      key={p.file + i}
+                      type="button"
+                      className="tile"
+                      style={{ '--r': r.toFixed(4), '--i': Math.min(i, 16) } as CSSProperties}
+                      aria-label={`open ${p.alt || p.file}`}
+                      onClick={() => setOpen(i)}
+                    >
+                      <span className="tile-box">
+                        <Shot photo={p} sizes="(max-width: 767px) 60vw, (max-width: 1279px) 40vw, 30vw" onRatio={p.w && p.h ? undefined : (x) => measured(i, x)} />
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            </motion.div>
-            <div className="strip" ref={strip}>
-              {photos.map((p, i) => (
-                <button
-                  key={p.file}
-                  className="thumb"
-                  style={{ '--i': Math.min(i, 14) } as CSSProperties}
-                  type="button"
-                  aria-label={`show photo ${i + 1}`}
-                  aria-current={i === index ? 'true' : undefined}
-                  onClick={() => show(i)}
-                >
-                  <Shot photo={p} sizes="110px" />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="info">
-            <b>{photo.file}</b>
-            <dl>
-              <div className="kind"><dt>kind</dt><dd>jpeg image</dd></div>
-              <div className="kind"><dt>dimensions</dt><dd>{site.photoDimensions}</dd></div>
-              <div><dt>shot</dt><dd>{photo.date}</dd></div>
-              <div><dt>location</dt><dd>{photo.location}</dd></div>
-            </dl>
-            <p>{description}</p>
-          </div>
-          <div className="grid-view">
-            {photos.map((p, i) => (
-              <button key={p.file} type="button" onClick={() => openPhoto(i)}>
-                <span className="grid-shot"><Shot photo={p} sizes="(max-width: 767px) 50vw, 25vw" /></span>
-                {p.file}
-              </button>
-            ))}
-          </div>
-          <div className="list-view">
-            {photos.map((p, i) => (
-              <button key={p.file} type="button" onClick={() => openPhoto(i)}>
-                <span>{p.file}</span><span>{p.date}</span><span>{p.location}</span>
-              </button>
-            ))}
+            ) : (
+              <p className="wall-empty">no photos in this folder yet.</p>
+            )}
           </div>
         </div>
-        <PathBar status={`${index + 1} of ${total}`}>
+        <PathBar status={`${total} items`}>
           <SiteLink href="/">{site.name}</SiteLink><b>›</b><BackLink>work</BackLink><b>›</b>{name}
         </PathBar>
       </div>
       <BackLink className="back-pill" aria-label="close folder, back to work"><Back />work</BackLink>
+      <AnimatePresence>
+        {open !== null && <QuickLook key="ql" photos={photos} index={open} onIndex={setOpen} onClose={close} />}
+      </AnimatePresence>
     </section>
   );
 }

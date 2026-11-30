@@ -9,10 +9,13 @@ const unsplashLoader: ImageLoader = ({ src, width, quality }) => `${src}?w=${wid
 const loaderFor = (src: string) =>
   src.startsWith('/media/') ? mediaLoader : src.startsWith('https://images.unsplash.com/') ? unsplashLoader : undefined;
 
-type Props = { src: string; alt: string; sizes: string; className?: string };
+type Props = { src: string; alt: string; sizes: string; className?: string; onLoad?: (img: HTMLImageElement) => void };
 
-export function SiteImage({ src, alt, sizes, className }: Props) {
-  return <Image className={className} src={src} alt={alt} sizes={sizes} loader={loaderFor(src)} fill />;
+export function SiteImage({ src, alt, sizes, className, onLoad }: Props) {
+  return (
+    <Image className={className} src={src} alt={alt} sizes={sizes} loader={loaderFor(src)} fill
+      onLoad={onLoad ? (e) => onLoad(e.currentTarget) : undefined} />
+  );
 }
 
 type Source = { src: string; width: number; height: number };

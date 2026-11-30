@@ -26,11 +26,11 @@ async function shrink(file: File, maxWidth: number): Promise<{ blob: Blob; width
   throw new Error('could not shrink that photo enough');
 }
 
-export async function uploadImage(file: File, maxWidth: number): Promise<Uploaded> {
+export async function uploadImage(file: File, maxWidth: number, forRequest = false): Promise<Uploaded> {
   const { blob, width, height } = await shrink(file, maxWidth);
   const body = new FormData();
   body.set('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
-  const response = await fetch('/api/admin/upload', { method: 'POST', body });
+  const response = await fetch(forRequest ? '/api/admin/upload?for=request' : '/api/admin/upload', { method: 'POST', body });
   const data = (await response.json().catch(() => ({}))) as { src?: string; error?: string };
   if (!response.ok || !data.src) throw new Error(data.error ?? 'upload failed');
   return { src: data.src, width, height };

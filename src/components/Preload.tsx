@@ -44,7 +44,7 @@ export function Preload() {
   if (gone) return null;
   return (
     <div className={`preload${run ? ' run' : ''}${ready ? ' ready' : ''}${out ? ' out' : ''}`} aria-hidden="true">
-      <div className="preload-word">knnysfiles</div>
+      <div className="preload-word">loading archive<span className="preload-dots"><i>.</i><i>.</i><i>.</i></span></div>
       <div className="preload-bar"><i style={ready ? { transitionDuration: `${fill}ms` } : undefined} /></div>
     </div>
   );

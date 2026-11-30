@@ -41,7 +41,7 @@ export async function recordEvent(request: Request, input: EventInput, ip: strin
     .run();
 }
 
-function offsetSeconds() {
+export function offsetSeconds() {
   const now = new Date();
   const local = new Date(now.toLocaleString('en-US', { timeZone: TZ }));
   const utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));

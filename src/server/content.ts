@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { connection } from 'next/server';
-import { seed, type AboutDoc, type Content, type Photo, type Project, type SiteDoc, type Tone } from '@/content/site';
+import { defaultTheme, seed, type AboutDoc, type Content, type Photo, type Project, type SiteDoc, type Tone } from '@/content/site';
 import { getDb } from './db';
 import type { D1 } from './types';
 
@@ -16,6 +16,36 @@ const wall = (v: unknown, fallback: SiteDoc['heroWallpaper']): SiteDoc['heroWall
   const width = Number(o.width);
   const height = Number(o.height);
   return s && width > 0 && height > 0 ? { src: s, width: Math.round(width), height: Math.round(height) } : fallback;
+};
+
+const hex = (v: unknown, fallback: string) => {
+  const s = str(v, 7).trim().toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(s) ? s : fallback;
+};
+const theme = (v: unknown): SiteDoc['theme'] => {
+  const o = (v ?? {}) as Record<string, unknown>;
+  return {
+    background: hex(o.background, defaultTheme.background),
+    text: hex(o.text, defaultTheme.text),
+    highlight: hex(o.highlight, defaultTheme.highlight),
+    accent: hex(o.accent, defaultTheme.accent),
+  };
+};
+/* instagram.com/knnysfiles or @knnysfiles both become a full https link */
+const instagram = (v: unknown) => {
+  let s = str(v, 300).trim();
+  if (/^@?[A-Za-z0-9._]{1,30}$/.test(s)) s = `https://www.instagram.com/${s.replace(/^@/, '')}/`;
+  else if (s && !/^https?:\/\//i.test(s)) s = `https://${s}`;
+  s = s.replace(/^http:\/\//i, 'https://');
+  try {
+    return new URL(s).protocol === 'https:' ? s : '';
+  } catch {
+    return '';
+  }
+};
+const size = (v: unknown) => {
+  const n = Math.round(Number(v));
+  return n > 0 && n < 20000 ? n : undefined;
 };
 
 /* Everything that arrives from the editor is cleaned here, so the public site can trust what it reads. */
@@ -34,6 +64,7 @@ export function cleanContent(input: unknown): Content | null {
     heroWallpaperSmall: wall(s.heroWallpaperSmall, seed.site.heroWallpaperSmall),
     inquiryIntro: str(s.inquiryIntro, 400),
     photoDimensions: str(s.photoDimensions, 60),
+    theme: theme(s.theme),
   };
   const about: AboutDoc = {
     portrait: src(a.portrait) || seed.about.portrait,
@@ -42,7 +73,7 @@ export function cleanContent(input: unknown): Content | null {
     bioLead: str(a.bioLead, 600),
     bioBody: str(a.bioBody, 3000),
     instagramHandle: str(a.instagramHandle, 80).trim(),
-    instagramUrl: /^https:\/\//.test(str(a.instagramUrl, 300).trim()) ? str(a.instagramUrl, 300).trim() : seed.about.instagramUrl,
+    instagramUrl: instagram(a.instagramUrl) || seed.about.instagramUrl,
   };
   if (!Array.isArray(raw.projects)) return null;
   const used = new Set<string>();
@@ -62,6 +93,7 @@ export function cleanContent(input: unknown): Content | null {
       date: str(x?.date, 80),
       location: str(x?.location, 160),
       tone: tones.includes(x?.tone as Tone) ? (x.tone as Tone) : tones[i % tones.length],
+      ...(size(x?.w) && size(x?.h) ? { w: size(x?.w), h: size(x?.h) } : {}),
     }));
     projects.push({ slug, name, order: projects.length + 1, cover: src(p.cover) || seed.projects[0].cover, description: str(p.description, 1500), photos });
   }
@@ -103,7 +135,7 @@ async function readContent(db: D1): Promise<Content> {
     try { return row ? JSON.parse(row.value) : {}; } catch { return {}; }
   };
   return {
-    site: { ...seed.site, ...doc('site') },
+    site: (() => { const s = { ...seed.site, ...doc('site') }; return { ...s, theme: theme(s.theme) }; })(),
     about: { ...seed.about, ...doc('about') },
     projects: rows.results.map((r) => ({
       slug: r.slug, name: r.name, order: r.sort, cover: r.cover, description: r.description,

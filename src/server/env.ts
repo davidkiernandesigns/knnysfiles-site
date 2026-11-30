@@ -20,5 +20,7 @@ export function getEnv(): Env {
     IMAGES: (bindings.IMAGES as ImagesBinding | undefined) ?? null,
     adminPassword: text('ADMIN_PASSWORD'),
     webhook: text('INQUIRY_WEBHOOK_URL'),
+    studioUrl: text('STUDIO_URL'),
+    studioKey: text('STUDIO_KEY'),
   };
 }
