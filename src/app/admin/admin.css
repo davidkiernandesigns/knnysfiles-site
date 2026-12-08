@@ -265,15 +265,49 @@ button.pill.warn:hover { background: var(--oat); }
 .dk-incl { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 .dk-link { color: var(--accent); }
 
-/* invoices: list */
+/* invoices: list. one color per status, used on the filter chips, the status menus and the quick buttons:
+   draft gray, sent cobalt, overdue red, paid green, void faded */
+.adm { --st-draft: var(--stone); --st-sent: var(--mocha-light); --st-overdue: var(--error); --st-paid: var(--accent); --st-void: color-mix(in srgb, var(--stone) 55%, transparent); }
 .inv-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tile--overdue b { color: var(--error); }
+.inv-toolbar { align-items: center; }
+.inv-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 99px; border: 1px solid var(--edge); font-size: 13px; color: var(--oat); }
+.inv-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--st); }
+.inv-chip span { color: var(--stone); font-variant-numeric: tabular-nums; }
+.inv-chip:hover { background: var(--black); }
+.inv-chip[aria-pressed='true'] { border-color: var(--st, var(--oat)); background: color-mix(in srgb, var(--st, var(--oat)) 16%, transparent); }
+.inv-chip:disabled { opacity: .4; }
+.inv-chip--draft, .inv-row--draft, .inv-status--draft, .inv-mark--draft { --st: var(--st-draft); }
+.inv-chip--sent, .inv-row--sent, .inv-status--sent, .inv-mark--sent { --st: var(--st-sent); }
+.inv-chip--overdue, .inv-row--overdue, .inv-status--overdue { --st: var(--st-overdue); }
+.inv-chip--paid, .inv-row--paid, .inv-status--paid, .inv-mark--paid { --st: var(--st-paid); }
+.inv-chip--void, .inv-row--void, .inv-status--void, .inv-mark--void { --st: var(--st-void); }
+.inv-toolbar-right { display: flex; gap: 10px; align-items: center; }
+.adm .inv-search { width: 230px; padding: 8px 12px; font-size: 14px; }
+.inv-bulk { margin-top: -4px; }
+.inv-mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--st); }
+.btn.small.inv-mark:not(.ghost) { background: var(--st); color: var(--black); }
+.btn.small.inv-mark:not(.ghost):hover { background: var(--oat); }
 .inv-table { display: grid; }
-.inv-row { display: grid; grid-template-columns: 130px minmax(0, 1.4fr) 1fr 1fr 110px 90px; gap: 12px; align-items: center; padding: 11px 10px; border-radius: 8px; font-size: 14px; }
-a.inv-row:hover { background: var(--black); }
-.inv-row--head { font-size: 12px; color: var(--stone); padding-top: 0; }
+.inv-row { display: grid; grid-template-columns: 24px 120px minmax(0, 1.3fr) 1fr 100px 100px 120px 96px; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 8px; font-size: 14px; border-bottom: 1px solid var(--edge); transition: background .15s, opacity .15s; }
+.inv-row:last-child { border-bottom: 0; }
+.inv-row:not(.inv-row--head):hover { background: var(--black); }
+.inv-row.is-selected { background: color-mix(in srgb, var(--mocha) 16%, transparent); }
+.inv-row.is-busy { opacity: .55; }
+.inv-row--head { font-size: 12px; color: var(--stone); padding-top: 0; border-bottom: 1px solid var(--edge); }
+.inv-row--void .inv-num a, .inv-row--void .inv-client a, .inv-row--void .num { text-decoration: line-through; color: var(--stone); }
 .inv-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+.inv-row a:hover { color: var(--accent); }
 .inv-num { font-variant-numeric: tabular-nums; color: var(--oat); }
+.inv-client { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inv-row .err, .empty.err { color: var(--error); }
+.inv-status { position: relative; display: inline-flex; align-items: center; border-radius: 99px; background: color-mix(in srgb, var(--st) 18%, transparent); border: 1px solid color-mix(in srgb, var(--st) 55%, transparent); }
+.inv-status i { position: absolute; left: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--st); pointer-events: none; }
+.adm .inv-status select { width: auto; appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-radius: 99px; padding: 4px 26px 4px 24px; font-size: 13px; color: var(--oat); cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
+.adm .inv-status select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.inv-next { display: flex; justify-content: flex-end; }
 .pill.inv-draft { color: var(--stone); }
 .pill.inv-sent { color: var(--oat); border-color: var(--mocha); background: color-mix(in srgb, var(--mocha) 35%, transparent); }
 .pill.inv-paid { color: var(--black); background: var(--accent); border-color: var(--accent); }
@@ -361,20 +395,35 @@ a.inv-row:hover { background: var(--black); }
   .inv-parties, .inv-notes { grid-template-columns: 1fr; }
   .inv-line { grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) 32px; }
   .inv-adjust { grid-template-columns: 1fr 1fr; }
-  .inv-row { grid-template-columns: 1fr auto; gap: 2px 12px; }
+  .inv-toolbar-right { width: 100%; }
+  .adm .inv-search { flex: 1; width: auto; }
+  /* on phones each invoice is a small card: number and client, then status and the next step */
+  .inv-row { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: 'check num total' 'check client client' 'check status next'; gap: 6px 10px; padding: 12px 6px; }
   .inv-row--head { display: none; }
-  .inv-row > :nth-child(3), .inv-row > :nth-child(4) { display: none; }
+  .inv-row > :nth-child(1) { grid-area: check; align-self: start; }
+  .inv-row > :nth-child(2) { grid-area: num; }
+  .inv-row > :nth-child(3) { grid-area: client; }
+  .inv-row > :nth-child(4), .inv-row > :nth-child(6) { display: none; }
+  .inv-row > :nth-child(5) { grid-area: total; }
+  .inv-row > :nth-child(7) { grid-area: status; }
+  .inv-row > :nth-child(8) { grid-area: next; }
 }
 
 /* printing an invoice: only the sheet, on a letter page, at full size */
 @media print {
-  @page { size: letter; margin: 0; }
-  html, body, .adm { background: #fff !important; }
+  /* the page margins come from here (or the print dialog), never from a full-height sheet, so nothing spills onto a blank second page
+     in safari, on a4 paper, or with headers and footers turned on */
+  @page { size: letter; margin: .5in .55in; }
+  /* the site runs in dark mode, which would paint the page margins dark: print is always light */
+  :root { color-scheme: light !important; }
+  html, body, .adm { background: #fff !important; background-color: #fff !important; }
   .adm-top, .inv-form, .savebar, nextjs-portal { display: none !important; }
   .adm-main { padding: 0 !important; max-width: none !important; display: block !important; }
   .inv-layout { display: block; }
   .inv-preview { position: static; }
-  .inv-paper { box-shadow: none; border-radius: 0; max-width: none; width: 8.5in; min-height: 10.95in; height: auto; aspect-ratio: auto; padding: .6in .65in .55in; font-size: 11pt; }
+  html, body, .adm { min-height: 0 !important; height: auto !important; }
+  .inv-paper { box-shadow: none; border-radius: 0; max-width: none; width: auto; min-height: 0; height: auto; aspect-ratio: auto; padding: 0; margin: 0; font-size: 11pt; gap: 24px; }
+  .inv-terms { margin-top: 8px; }
   .inv-items tr { break-inside: avoid; }
   .inv-sum, .inv-notes, .inv-terms { break-inside: avoid; }
 }

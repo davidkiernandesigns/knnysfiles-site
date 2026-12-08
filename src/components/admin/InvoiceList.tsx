@@ -22,18 +22,59 @@ function Text({ label, value, onChange, area, hint, inputMode }: {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function InvoiceList({ invoices, initialSettings }: { invoices: ListItem[]; initialSettings: InvoiceSettings }) {
-  const [filter, setFilter] = useState<'all' | 'open' | 'paid'>('all');
+type View = 'draft' | 'sent' | 'overdue' | 'paid' | 'void';
+const views: { id: View; label: string }[] = [
+  { id: 'draft', label: 'draft' },
+  { id: 'sent', label: 'sent' },
+  { id: 'overdue', label: 'overdue' },
+  { id: 'paid', label: 'paid' },
+  { id: 'void', label: 'void' },
+];
+/* the one-click next step for each state */
+const nextStep: Partial<Record<View, { to: InvoiceStatus; label: string }>> = {
+  draft: { to: 'sent', label: 'mark sent' },
+  sent: { to: 'paid', label: 'mark paid' },
+  overdue: { to: 'paid', label: 'mark paid' },
+};
+
+export function InvoiceList({ invoices: initial, initialSettings }: { invoices: ListItem[]; initialSettings: InvoiceSettings }) {
+  const [invoices, setInvoices] = useState(initial);
+  const [filter, setFilter] = useState<View | 'all'>('all');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState<Set<number>>(new Set());
+  const [listMsg, setListMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const [s, setS] = useState(initialSettings);
   const [saved, setSaved] = useState(JSON.stringify(initialSettings));
   const [status, setStatus] = useState<{ text: string; err?: boolean } | null>(null);
-  const [showDetails, setShowDetails] = useState(!initialSettings.payment && !initialSettings.address && invoices.length === 0);
+  const [showDetails, setShowDetails] = useState(!initialSettings.payment && !initialSettings.address && initial.length === 0);
 
-  const overdue = (i: ListItem) => i.status === 'sent' && i.dueDate < today() && i.balance > 0;
-  const open = invoices.filter((i) => i.status === 'sent' || i.status === 'draft');
-  const shown = invoices.filter((i) => (filter === 'all' ? true : filter === 'paid' ? i.status === 'paid' : i.status === 'sent' || i.status === 'draft'));
+  const viewOf = (i: ListItem): View => (i.status === 'sent' && i.dueDate < today() && i.balance > 0 ? 'overdue' : i.status);
+  const counts = views.reduce((m, v) => ({ ...m, [v.id]: invoices.filter((i) => viewOf(i) === v.id).length }), {} as Record<View, number>);
+  const q = query.trim().toLowerCase();
+  const shown = invoices.filter((i) => (filter === 'all' || viewOf(i) === filter) && (!q || i.client.toLowerCase().includes(q) || i.number.toLowerCase().includes(q)));
   const owed = invoices.filter((i) => i.status === 'sent').reduce((n, i) => n + Math.max(0, i.balance), 0);
+  const overdueTotal = invoices.filter((i) => viewOf(i) === 'overdue').reduce((n, i) => n + Math.max(0, i.balance), 0);
   const paidThisYear = invoices.filter((i) => i.status === 'paid' && i.issueDate.startsWith(today().slice(0, 4))).reduce((n, i) => n + i.total, 0);
+  const allShownSelected = shown.length > 0 && shown.every((i) => selected.has(i.id));
+
+  const changeStatus = async (ids: number[], to: InvoiceStatus) => {
+    setBusy((b) => new Set([...b, ...ids]));
+    setListMsg(null);
+    const results = await Promise.all(ids.map(async (id) => {
+      const res = await fetch(`/api/admin/invoices/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: to }) }).catch(() => null);
+      const data = (await res?.json().catch(() => null)) as { invoice?: { id: number; status: InvoiceStatus; total: number; balance: number } } | null;
+      return res?.ok && data?.invoice ? data.invoice : null;
+    }));
+    const done = results.filter((r): r is NonNullable<typeof r> => Boolean(r));
+    setInvoices((list) => list.map((i) => { const u = done.find((d) => d.id === i.id); return u ? { ...i, status: u.status, total: u.total, balance: u.balance } : i; }));
+    setBusy((b) => new Set([...b].filter((id) => !ids.includes(id))));
+    setSelected(new Set());
+    if (done.length < ids.length) setListMsg({ text: `${ids.length - done.length} didn't update. try again.`, err: true });
+    else setListMsg({ text: `${done.length === 1 ? invoices.find((i) => i.id === done[0].id)?.number : `${done.length} invoices`} marked ${to}.` });
+  };
+
+  const toggle = (id: number) => setSelected((sel) => { const n = new Set(sel); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const set = <K extends keyof InvoiceSettings>(key: K, value: InvoiceSettings[K]) => { setS((v) => ({ ...v, [key]: value })); setStatus(null); };
   const saveDetails = async () => {
@@ -50,38 +91,78 @@ export function InvoiceList({ invoices, initialSettings }: { invoices: ListItem[
     <>
       <div className="tiles inv-tiles">
         <div className="tile"><span>waiting to be paid</span><b>{money(owed)}</b></div>
+        <div className={`tile${overdueTotal > 0 ? ' tile--overdue' : ''}`}><span>overdue</span><b>{money(overdueTotal)}</b></div>
         <div className="tile"><span>paid this year</span><b>{money(paidThisYear)}</b></div>
-        <div className="tile"><span>open invoices</span><b>{open.length}</b></div>
       </div>
 
       <section className="card">
-        <div className="card-head">
-          <div className="seg" role="group" aria-label="show">
-            {(['all', 'open', 'paid'] as const).map((f) => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
+        <div className="card-head inv-toolbar">
+          <div className="inv-filters" role="group" aria-label="show invoices">
+            <button type="button" className="inv-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>all <span>{invoices.length}</span></button>
+            {views.map((v) => (
+              <button key={v.id} type="button" className={`inv-chip inv-chip--${v.id}`} aria-pressed={filter === v.id} disabled={!counts[v.id] && filter !== v.id} onClick={() => setFilter(filter === v.id ? 'all' : v.id)}>
+                <i aria-hidden="true" />{v.label} <span>{counts[v.id]}</span>
+              </button>
             ))}
           </div>
-          <Link className="btn" href="/admin/invoices/new">new invoice</Link>
+          <div className="inv-toolbar-right">
+            <input className="inv-search" type="search" placeholder="search client or number" aria-label="search invoices" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Link className="btn" href="/admin/invoices/new">new invoice</Link>
+          </div>
         </div>
+
+        {selected.size > 0 && (
+          <div className="bulk has-selection inv-bulk" role="region" aria-label="selected invoices">
+            <span className="bulk-label">{selected.size} selected</span>
+            <span className="empty">mark as</span>
+            {(['sent', 'paid', 'void', 'draft'] as InvoiceStatus[]).map((st) => (
+              <button key={st} type="button" className={`btn ghost small inv-mark inv-mark--${st}`} onClick={() => changeStatus([...selected], st)}><i aria-hidden="true" />{st}</button>
+            ))}
+            <button type="button" className="btn ghost small" onClick={() => setSelected(new Set())}>clear</button>
+          </div>
+        )}
+        {listMsg && <p className={`empty${listMsg.err ? ' err' : ''}`} role="status">{listMsg.text}</p>}
+
         {shown.length ? (
           <div className="inv-table" role="table" aria-label="invoices">
             <div className="inv-row inv-row--head" role="row">
-              <span role="columnheader">number</span><span role="columnheader">client</span><span role="columnheader">issued</span>
-              <span role="columnheader">due</span><span role="columnheader" className="num">total</span><span role="columnheader">status</span>
+              <span role="columnheader"><input type="checkbox" aria-label="select all shown" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? new Set() : new Set(shown.map((i) => i.id)))} /></span>
+              <span role="columnheader">number</span><span role="columnheader">client</span>
+              <span role="columnheader">due</span><span role="columnheader" className="num">total</span><span role="columnheader" className="num">balance</span>
+              <span role="columnheader">status</span><span role="columnheader" className="visually-hidden">next step</span>
             </div>
-            {shown.map((i) => (
-              <Link key={i.id} href={`/admin/invoices/${i.id}`} className="inv-row" role="row">
-                <span role="cell" className="inv-num">{i.number}</span>
-                <span role="cell">{i.client || <span className="empty">no client yet</span>}</span>
-                <span role="cell">{longDate(i.issueDate)}</span>
-                <span role="cell" className={overdue(i) ? 'err' : undefined}>{longDate(i.dueDate)}</span>
-                <span role="cell" className="num">{money(i.total)}</span>
-                <span role="cell"><span className={`pill inv-${overdue(i) ? 'overdue' : i.status}`}>{overdue(i) ? 'overdue' : i.status}</span></span>
-              </Link>
-            ))}
+            {shown.map((i) => {
+              const v = viewOf(i);
+              const step = nextStep[v];
+              const working = busy.has(i.id);
+              return (
+                <div key={i.id} role="row" className={`inv-row inv-row--${v}${selected.has(i.id) ? ' is-selected' : ''}${working ? ' is-busy' : ''}`}>
+                  <span role="cell"><input type="checkbox" aria-label={`select ${i.number}`} checked={selected.has(i.id)} onChange={() => toggle(i.id)} /></span>
+                  <span role="cell" className="inv-num"><Link href={`/admin/invoices/${i.id}`}>{i.number}</Link></span>
+                  <span role="cell" className="inv-client"><Link href={`/admin/invoices/${i.id}`}>{i.client || 'no client yet'}</Link></span>
+                  <span role="cell" className={v === 'overdue' ? 'err' : undefined}>{longDate(i.dueDate)}</span>
+                  <span role="cell" className="num">{money(i.total)}</span>
+                  <span role="cell" className="num">{i.status === 'void' ? '—' : money(Math.max(0, i.balance))}</span>
+                  <span role="cell">
+                    <span className={`inv-status inv-status--${v}`}>
+                      <i aria-hidden="true" />
+                      <select aria-label={`status of ${i.number}`} value={i.status} disabled={working} onChange={(e) => changeStatus([i.id], e.target.value as InvoiceStatus)}>
+                        <option value="draft">draft</option>
+                        <option value="sent">{v === 'overdue' ? 'overdue' : 'sent'}</option>
+                        <option value="paid">paid</option>
+                        <option value="void">void</option>
+                      </select>
+                    </span>
+                  </span>
+                  <span role="cell" className="inv-next">
+                    {step && <button type="button" className={`btn small inv-mark inv-mark--${step.to}`} disabled={working} onClick={() => changeStatus([i.id], step.to)}>{working ? '…' : step.label}</button>}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         ) : (
-          <p className="empty">{invoices.length ? 'nothing here.' : 'no invoices yet. make one from scratch, or from an inquiry with “make an invoice”.'}</p>
+          <p className="empty">{invoices.length ? 'no invoices match.' : 'no invoices yet. make one from scratch, or from an inquiry with “make an invoice”.'}</p>
         )}
       </section>
 

@@ -3,9 +3,9 @@ import { getDb } from './db';
 /* Invoices the owner makes in /admin, stored in the database. Each invoice is one row: the number, status and total sit in their own columns for the list,
    and everything else is one JSON document. */
 
-import { cleanInvoice, cleanSettings, defaultSettings, totals, type Invoice, type InvoiceSettings, type InvoiceStatus } from '@/content/invoice';
+import { cleanInvoice, cleanSettings, defaultSettings, invoiceStatuses, totals, type Invoice, type InvoiceSettings, type InvoiceStatus } from '@/content/invoice';
 
-export { cleanInvoice, cleanSettings, defaultSettings, totals };
+export { cleanInvoice, cleanSettings, defaultSettings, invoiceStatuses, totals };
 export type { Invoice, InvoiceSettings, InvoiceStatus };
 
 /* ---------- storage ---------- */
@@ -74,6 +74,21 @@ export async function saveInvoice(inv: Invoice, settings: InvoiceSettings): Prom
   const res = await db.prepare('INSERT INTO invoices (number, status, data, total_cents, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(number, inv.status, JSON.stringify(data), total, now, now).run();
   return { ...inv, id: Number(res.meta.last_row_id), number };
+}
+
+/* the list's quick status change. marking paid also records the full amount as paid, like the editor does */
+export async function setInvoiceStatus(id: number, status: InvoiceStatus) {
+  const db = await getDb();
+  if (!db) throw new Error('the database is not connected');
+  const row = await db.prepare('SELECT * FROM invoices WHERE id = ?').bind(id).first<Row>();
+  if (!row) return null;
+  const inv = fromRow(row);
+  const t = totals({ items: inv.items ?? [], discount: inv.discount ?? 0, discountPercent: inv.discountPercent ?? 0, taxRate: inv.taxRate ?? 0, paid: inv.paid ?? 0 });
+  const next = status === 'paid' && t.balance > 0 ? { ...inv, status, paid: t.total } : { ...inv, status };
+  const { id: _id, number: _n, status: _s, ...data } = next;
+  await db.prepare('UPDATE invoices SET status = ?, data = ?, updated_at = ? WHERE id = ?').bind(status, JSON.stringify(data), Date.now(), id).run();
+  const after = totals({ items: next.items ?? [], discount: next.discount ?? 0, discountPercent: next.discountPercent ?? 0, taxRate: next.taxRate ?? 0, paid: next.paid ?? 0 });
+  return { id, status, total: after.total, balance: after.balance };
 }
 
 export async function deleteInvoice(id: number) {
