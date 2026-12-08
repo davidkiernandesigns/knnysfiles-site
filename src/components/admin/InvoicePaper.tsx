@@ -69,7 +69,7 @@ export function InvoicePaper({ invoice, settings, theme }: { invoice: Invoice; s
       <section className="inv-sum">
         <dl>
           <div><dt>subtotal</dt><dd>{money(t.subtotal)}</dd></div>
-          {t.discount > 0 && <div><dt>discount</dt><dd>−{money(t.discount)}</dd></div>}
+          {t.discount > 0 && <div><dt>discount{invoice.discountPercent ? ` (${invoice.discountPercent}%)` : ''}</dt><dd>−{money(t.discount)}</dd></div>}
           {invoice.taxRate > 0 && <div><dt>sales tax ({invoice.taxRate}%)</dt><dd>{money(t.tax)}</dd></div>}
           <div className="inv-total"><dt>total</dt><dd>{money(t.total)}</dd></div>
           {t.paid > 0 && <div><dt>paid</dt><dd>−{money(t.paid)}</dd></div>}

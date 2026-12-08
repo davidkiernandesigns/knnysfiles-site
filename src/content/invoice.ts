@@ -14,7 +14,8 @@ export type Invoice = {
   client: { name: string; email: string; phone: string; address: string };
   shoot: string; // what the invoice is for, e.g. "wedding, june 14 2026, Mystic CT"
   items: InvoiceItem[];
-  discount: number; // cents
+  discount: number; // cents, used when discountPercent is 0
+  discountPercent?: number; // e.g. 10 for 10% off; invoices saved before this existed have none and use the amount
   taxRate: number; // percent, e.g. 6.35
   paid: number; // cents already received, e.g. a deposit
   notes: string;
@@ -37,9 +38,10 @@ export type InvoiceSettings = {
 
 export type Totals = { subtotal: number; discount: number; tax: number; total: number; paid: number; balance: number };
 
-export function totals(inv: Pick<Invoice, 'items' | 'discount' | 'taxRate' | 'paid'>): Totals {
+export function totals(inv: Pick<Invoice, 'items' | 'discount' | 'taxRate' | 'paid'> & { discountPercent?: number }): Totals {
   const subtotal = inv.items.reduce((n, i) => n + Math.round(i.qty * i.rate), 0);
-  const discount = Math.min(inv.discount, subtotal);
+  const pct = inv.discountPercent ?? 0;
+  const discount = Math.min(pct > 0 ? Math.round((subtotal * pct) / 100) : inv.discount, subtotal);
   const tax = Math.round(((subtotal - discount) * inv.taxRate) / 100);
   const total = subtotal - discount + tax;
   return { subtotal, discount, tax, total, paid: inv.paid, balance: total - inv.paid };
@@ -71,6 +73,7 @@ export function cleanInvoice(input: unknown, settings: InvoiceSettings): Invoice
     shoot: str(o.shoot, 300),
     items: items.length ? items : [{ description: '', qty: 1, rate: 0 }],
     discount: cents(o.discount),
+    discountPercent: Number.isFinite(Number(o.discountPercent)) ? Math.max(0, Math.min(100, Math.round(Number(o.discountPercent) * 100) / 100)) : 0,
     taxRate: Number.isFinite(Number(o.taxRate)) ? Math.max(0, Math.min(30, Math.round(Number(o.taxRate) * 1000) / 1000)) : settings.taxRate,
     paid: cents(o.paid),
     notes: str(o.notes, 2000),

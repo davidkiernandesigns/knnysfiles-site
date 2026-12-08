@@ -39,7 +39,7 @@ export async function listInvoices(): Promise<InvoiceListItem[]> {
   const { results } = await db.prepare('SELECT * FROM invoices ORDER BY created_at DESC LIMIT 500').all<Row>();
   return results.map((r) => {
     const inv = fromRow(r);
-    const t = totals({ items: inv.items ?? [], discount: inv.discount ?? 0, taxRate: inv.taxRate ?? 0, paid: inv.paid ?? 0 });
+    const t = totals({ items: inv.items ?? [], discount: inv.discount ?? 0, discountPercent: inv.discountPercent ?? 0, taxRate: inv.taxRate ?? 0, paid: inv.paid ?? 0 });
     return { id: r.id, number: r.number, status: r.status, client: inv.client?.name ?? '', issueDate: inv.issueDate, dueDate: inv.dueDate, total: t.total, balance: t.balance };
   });
 }

@@ -295,6 +295,11 @@ a.inv-row:hover { background: var(--black); }
 .money-in > span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--stone); font-size: 14px; pointer-events: none; }
 .adm .money-in input { padding-left: 22px; font-variant-numeric: tabular-nums; }
 .inv-adjust { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--edge); padding-top: 14px; }
+.inv-discount-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.seg--tiny { border-radius: 6px; }
+.seg--tiny button { padding: 2px 9px; font-size: 12px; line-height: 1.4; }
+.money-in--pct > span { left: auto; right: 10px; }
+.adm .money-in--pct input { padding-left: 12px; padding-right: 26px; font-variant-numeric: tabular-nums; }
 .inv-totals { grid-column: 1 / -1; display: flex; gap: 22px; justify-content: flex-end; font-size: 14px; color: var(--stone); }
 .inv-totals b { color: var(--oat); font-weight: 500; font-variant-numeric: tabular-nums; margin-left: 6px; }
 .inv-actions { gap: 12px; }

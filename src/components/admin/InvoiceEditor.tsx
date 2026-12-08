@@ -8,15 +8,16 @@ import { totals, type Invoice, type InvoiceItem, type InvoiceSettings, type Invo
 import { InvoicePaper, longDate, money } from './InvoicePaper';
 
 /* dollars in the form, cents in the invoice */
-function Money({ label, cents, onChange }: { label: string; cents: number; onChange: (c: number) => void }) {
-  const id = useId();
+function Money({ label, id: given, cents, onChange }: { label?: string; id?: string; cents: number; onChange: (c: number) => void }) {
+  const auto = useId();
+  const id = given ?? auto;
   const [text, setText] = useState(cents ? (cents / 100).toFixed(2) : '');
   useEffect(() => {
     setText((t) => (Math.round(Number(t.replace(/[$,]/g, '')) * 100) === cents ? t : cents ? (cents / 100).toFixed(2) : ''));
   }, [cents]);
   return (
     <div className="lab">
-      <label htmlFor={id}>{label}</label>
+      {label && <label htmlFor={id}>{label}</label>}
       <span className="money-in">
         <span aria-hidden="true">$</span>
         <input id={id} inputMode="decimal" value={text} placeholder="0.00"
@@ -54,6 +55,7 @@ export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; 
   const [state, setState] = useState<{ text: string; err?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(inv) !== saved;
+  const [percentOff, setPercentOff] = useState((initial.discountPercent ?? 0) > 0);
   const t = totals(inv);
 
   useEffect(() => {
@@ -173,7 +175,25 @@ export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; 
             ))}
           </div>
           <div className="fields inv-adjust">
-            <Money label="discount" cents={inv.discount} onChange={(c) => set('discount', c)} />
+            <div className="lab inv-discount">
+              <span className="inv-discount-head">
+                <label htmlFor={percentOff ? 'disc-pct' : 'disc-amt'}>discount</label>
+                <span className="seg seg--tiny" role="group" aria-label="discount as">
+                  <button type="button" aria-pressed={!percentOff} onClick={() => { setPercentOff(false); setInv((v) => ({ ...v, discountPercent: 0 })); }}>$</button>
+                  <button type="button" aria-pressed={percentOff} onClick={() => { setPercentOff(true); setInv((v) => ({ ...v, discount: 0 })); }}>%</button>
+                </span>
+              </span>
+              {percentOff ? (
+                <span className="money-in money-in--pct">
+                  <input id="disc-pct" inputMode="decimal" value={inv.discountPercent || ''} placeholder="0"
+                    onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) set('discountPercent', Math.max(0, Math.min(100, n))); }} />
+                  <span aria-hidden="true">%</span>
+                </span>
+              ) : (
+                <Money id="disc-amt" cents={inv.discount} onChange={(c) => set('discount', c)} />
+              )}
+              {percentOff && t.discount > 0 && <small className="hint">−{money(t.discount)}</small>}
+            </div>
             <div className="lab">
               <label htmlFor="tax">sales tax %</label>
               <input id="tax" inputMode="decimal" value={inv.taxRate} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) set('taxRate', Math.max(0, Math.min(30, n))); }} />
