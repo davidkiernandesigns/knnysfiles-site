@@ -72,7 +72,7 @@ export type AboutDoc = {
 export type Content = { site: SiteDoc; about: AboutDoc; projects: Project[] };
 
 export const site: SiteDoc = {
-  name: 'knnysfiles',
+  name: 'the archive',
   tagline: 'photographs of the days you want to keep.',
   city: 'CT',
   email: '[email address]',

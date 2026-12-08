@@ -1,6 +1,6 @@
-# knnysfiles
+# the archive
 
-next.js site for knnysfiles. motion handles animation, lenis handles smooth scroll. a built-in `/admin` handles content, inquiries and analytics.
+next.js site for the archive, Kenny Graham's photography (formerly knnysfiles). the name shown on the site is set in `/admin` under site. the repo, worker and database keep the knnysfiles name because renaming them would break deploys and the database binding. motion handles animation, lenis handles smooth scroll. a built-in `/admin` handles content, inquiries and analytics.
 
 ## run
 

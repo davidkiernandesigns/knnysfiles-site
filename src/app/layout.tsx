@@ -22,7 +22,7 @@ const leagueGothic = localFont({
 
 export const metadata: Metadata = {
   title: { default: site.name, template: `%s, ${site.name}` },
-  description: 'knnysfiles, photography by Kenny Graham.',
+  description: `${site.name}, photography by Kenny Graham.`,
 };
 
 export const viewport: Viewport = { themeColor: '#0e0e0d', viewportFit: 'cover' };

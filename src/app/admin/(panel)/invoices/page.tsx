@@ -6,7 +6,7 @@ import { getInvoiceSettings, listInvoices } from '@/server/invoices';
 export const metadata: Metadata = { title: 'invoices' };
 
 export default async function InvoicesPage() {
-  const { site } = (await getContentForAdmin().catch(() => null))?.content ?? { site: { name: 'knnysfiles', email: '' } };
+  const { site } = (await getContentForAdmin().catch(() => null))?.content ?? { site: { name: 'the archive', email: '' } };
   const [invoices, settings] = await Promise.all([listInvoices().catch(() => []), getInvoiceSettings(site.name, site.email).catch(() => null)]);
   return (
     <>

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 
-export function LoginForm({ configured }: { configured: boolean }) {
+export function LoginForm({ configured, name }: { configured: boolean; name: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +27,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
   return (
     <main className="login">
       <form onSubmit={submit}>
-        <h1>knnysfiles admin</h1>
+        <h1>{name} admin</h1>
         {configured ? (
           <>
             <label className="lab">

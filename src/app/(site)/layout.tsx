@@ -1,10 +1,19 @@
-import type { Viewport } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/Providers';
 import { Nav } from '@/components/Nav';
 import { Tracker } from '@/components/Tracker';
 import { ContentProvider } from '@/content/context';
 import { getContent } from '@/server/content';
+
+/* tab titles follow the name set in /admin, so a rename there renames the site everywhere */
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getContent();
+  return {
+    title: { absolute: site.name, template: `%s, ${site.name}` },
+    description: `${site.name}, photography by Kenny Graham${site.city ? ` in ${site.city}` : ''}.`,
+  };
+}
 
 export async function generateViewport(): Promise<Viewport> {
   const { site } = await getContent();

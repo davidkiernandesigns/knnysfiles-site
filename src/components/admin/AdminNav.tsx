@@ -11,7 +11,7 @@ const links = [
   { href: '/admin/invoices', label: 'invoices' },
 ];
 
-export function AdminNav({ fresh }: { fresh: number }) {
+export function AdminNav({ fresh, name }: { fresh: number; name: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const logout = async () => {
@@ -22,7 +22,7 @@ export function AdminNav({ fresh }: { fresh: number }) {
   return (
     <header className="adm-top">
       <span className="dots" aria-hidden="true"><i /><i /><i /></span>
-      <b>knnysfiles admin</b>
+      <b>{name} admin</b>
       <nav aria-label="admin">
         {links.map((l) => (
           <Link key={l.href} href={l.href} aria-current={pathname === l.href || (l.href !== '/admin' && pathname.startsWith(`${l.href}/`)) ? 'page' : undefined}>

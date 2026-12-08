@@ -6,7 +6,7 @@ import { useContent } from '@/content/context';
 import { isSmall, prefersReducedMotion } from '@/lib';
 import { SiteLink } from './SiteLink';
 
-/* Sizes the footer wordmark so it spans the full width whatever the site name is ("knnysfiles", "THE ARCHIVE", …).
+/* Sizes the footer wordmark so it spans the full width whatever the site name is ("THE ARCHIVE", "the archive", …).
    The css guesses from the letter count so the first paint is close; this measures the real text and corrects it. */
 function useFitWidth() {
   const word = useRef<HTMLParagraphElement>(null);
