@@ -438,6 +438,8 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
   .ql-meta { display: none; }
   .next { flex-direction: column-reverse; padding-top: 64px; padding-bottom: 64px; gap: 40px; align-items: stretch; }
   .next-folder { align-self: center; width: 165px; }
+  /* stacked on phones, so the headline centers over the full-width button */
+  .next-cta { align-items: center; text-align: center; }
   .next-cta .button { align-self: stretch; }
 }
 
