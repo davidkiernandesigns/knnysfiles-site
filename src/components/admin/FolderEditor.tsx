@@ -266,7 +266,7 @@ export function FolderEditor({ project, index, count, folders, uploads, open, on
               <small className="hint">or pick any photo below and choose &ldquo;use as cover&rdquo;.</small>
             </div>
             <div className="lab folder-crop">
-              <span>home page thumbnail</span>
+              <span>thumbnail crop</span>
               <CropEditor src={project.cover} crop={project.crop} onChange={(crop) => update((p) => ({ ...p, crop }))} />
             </div>
           </div>

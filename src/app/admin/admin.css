@@ -126,7 +126,15 @@
 .crop-frame:active { cursor: grabbing; }
 .crop-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .crop-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.crop-frame--phone { width: 110px; aspect-ratio: 3 / 2; border-width: 2px; cursor: default; }
+.crop-frame--phone { width: 120px; aspect-ratio: 3 / 2; border-width: 2px; cursor: default; }
+.crop-minis { display: grid; gap: 10px; }
+/* a small copy of the work-section folder: the cover sits on a print that peeks out of a cobalt folder */
+.crop-folder { position: relative; width: 150px; aspect-ratio: 300 / 254; }
+.crop-folder::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: 11.8%; background: var(--mocha-deep); border-radius: 6% / 8%; }
+.crop-folder-print { position: absolute; left: 12.2%; top: 11.77%; width: 77.33%; aspect-ratio: 232 / 152; overflow: hidden; background: var(--oat); transform: rotate(-2deg); }
+.crop-folder-print img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.crop-folder-front { position: absolute; left: 0; right: 0; bottom: 0; height: 63.8%; background: var(--mocha); border-radius: 4% / 7.4%; }
+.crop-folder .crop-tag { bottom: 6px; left: 6px; z-index: 1; }
 .crop-tag { position: absolute; left: 6px; bottom: 6px; font-size: 10px; line-height: 1; padding: 3px 5px; border-radius: 4px; background: rgba(0, 0, 0, .6); color: var(--oat); pointer-events: none; }
 .crop-controls { display: flex; gap: 12px; align-items: center; }
 .crop-zoom { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--stone); }

@@ -5,16 +5,12 @@ import Link from 'next/link';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useContent } from '@/content/context';
 import { projectPath } from '@/content/site';
-import { clamp, isSmall, prefersReducedMotion } from '@/lib';
+import { clamp, isSmall, prefersReducedMotion, cropVars } from '@/lib';
 import { useGrowClick } from './GrowProvider';
 import type { Project } from '@/content/site';
 import { AliasIcon, TextIcon } from './Icons';
 import { SiteLink } from './SiteLink';
 import { SiteImage, Wallpaper } from './SiteImage';
-
-/* the crop picked in /admin: a focus point and a zoom, applied to the cover inside the thumbnail frame */
-const cropStyle = ({ crop }: Project) =>
-  (crop ? { '--cx': `${crop.x}%`, '--cy': `${crop.y}%`, '--cz': crop.zoom } : undefined) as CSSProperties | undefined;
 
 /* A project's cover photo sitting on the desktop like a picture file. Clicking it grows the window out of the photo. */
 function ProjectShot({ project, index }: { project: Project; index: number }) {
@@ -22,7 +18,7 @@ function ProjectShot({ project, index }: { project: Project; index: number }) {
   const open = useGrowClick(project.slug, 'icon', art);
   return (
     <Link className="icon shot" href={projectPath(project.slug)} style={{ '--i': index } as CSSProperties} onClick={open} aria-label={`open ${project.name}, ${project.photos.length} photos`}>
-      <span className="icon-art shot-art" ref={art} data-grow-icon={project.slug} style={cropStyle(project)}>
+      <span className="icon-art shot-art" ref={art} data-grow-icon={project.slug} style={cropVars(project.crop)}>
         <SiteImage src={project.cover} alt="" sizes="(max-width: 767px) 45vw, 220px" />
       </span>
       <span className="icon-label">{project.name}<small>{project.photos.length}</small></span>

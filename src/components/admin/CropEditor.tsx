@@ -9,8 +9,8 @@ const round = (n: number) => Math.round(n * 10) / 10;
 
 const look = (c: Crop) => ({ objectPosition: `${c.x}% ${c.y}%`, transform: `scale(${c.zoom})`, transformOrigin: `${c.x}% ${c.y}%` }) as CSSProperties;
 
-/* Frames a folder's cover the way the home page shows it: drag the photo to move it, zoom with the slider.
-   The same focus point is used for the 4:3 desktop thumbnail and the 3:2 phone one, both previewed here. */
+/* Frames a folder's cover: drag the photo to move it, zoom with the slider. The same focus point and zoom are used
+   for the home page photo (4:3 on desktop, 3:2 on phones) and the print in the work section's folder, all previewed here. */
 export function CropEditor({ src, crop, onChange }: { src: string; crop?: Crop; onChange: (c: Crop | undefined) => void }) {
   const c = crop ?? defaultCrop;
   const frame = useRef<HTMLDivElement>(null);
@@ -55,7 +55,7 @@ export function CropEditor({ src, crop, onChange }: { src: string; crop?: Crop; 
           className="crop-frame"
           role="application"
           tabIndex={0}
-          aria-label={`home page thumbnail crop. focus ${Math.round(c.x)}% across, ${Math.round(c.y)}% down, zoom ${c.zoom.toFixed(1)}. drag or use the arrow keys to move, plus and minus to zoom.`}
+          aria-label={`thumbnail crop for the home page and the folder. focus ${Math.round(c.x)}% across, ${Math.round(c.y)}% down, zoom ${c.zoom.toFixed(1)}. drag or use the arrow keys to move, plus and minus to zoom.`}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -65,9 +65,16 @@ export function CropEditor({ src, crop, onChange }: { src: string; crop?: Crop; 
           <img src={thumb(src, 640)} alt="" draggable={false} style={look(c)} />
           <span className="crop-tag">desktop</span>
         </div>
-        <div className="crop-frame crop-frame--phone" aria-hidden="true">
-          <img src={thumb(src, 480)} alt="" draggable={false} style={look(c)} />
-          <span className="crop-tag">phone</span>
+        <div className="crop-minis" aria-hidden="true">
+          <div className="crop-frame crop-frame--phone">
+            <img src={thumb(src, 480)} alt="" draggable={false} style={look(c)} />
+            <span className="crop-tag">phone</span>
+          </div>
+          <div className="crop-folder">
+            <span className="crop-folder-print"><img src={thumb(src, 480)} alt="" draggable={false} style={look(c)} /></span>
+            <span className="crop-folder-front" />
+            <span className="crop-tag">folder</span>
+          </div>
         </div>
       </div>
       <div className="crop-controls">
@@ -78,7 +85,7 @@ export function CropEditor({ src, crop, onChange }: { src: string; crop?: Crop; 
         </label>
         <button type="button" className="btn ghost small" disabled={!crop} onClick={() => onChange(undefined)}>reset</button>
       </div>
-      <small className="hint">drag the photo to choose what shows in the home page thumbnail.</small>
+      <small className="hint">drag the photo to choose what shows on the home page and in the work folder.</small>
     </div>
   );
 }

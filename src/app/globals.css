@@ -260,7 +260,7 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 .print { position: absolute; width: 77.33%; aspect-ratio: 232 / 152; overflow: hidden; transition: transform .28s ease-out; }
 .print-back { background: var(--stone); left: 7.95%; top: 18.1%; transform: rotate(3deg) translate(calc(var(--mx) * 6px), calc(var(--my) * 4px)); }
 .print-front { background: var(--oat); left: 12.2%; top: 11.77%; transform: rotate(-2deg); }
-.print-front img { object-fit: cover; }
+.print-front img { object-fit: cover; object-position: var(--cx, 50%) var(--cy, 50%); transform: scale(var(--cz, 1)); transform-origin: var(--cx, 50%) var(--cy, 50%); }
 .folder-front { position: absolute; left: 0; right: 0; bottom: 0; height: 63.8%; background: var(--mocha); border-radius: 4% / 7.4%; transform-origin: 50% 100%; }
 
 /* opening: the front flap swings down toward the viewer, the prints lift out of the folder and fan apart,

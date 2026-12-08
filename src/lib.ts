@@ -10,3 +10,7 @@ export const isSmall = () => typeof window !== 'undefined' && window.matchMedia(
 
 /* lets a long folder name like "Wedding/Engagement Archive" wrap after the slash instead of overflowing its box */
 export const breakable = (name: string) => name.replace(/\//g, '/​');
+
+/* the crop picked in /admin (focus point and zoom) as css variables, read by .shot-art and .print-front in globals.css */
+export const cropVars = (crop?: { x: number; y: number; zoom: number }) =>
+  (crop ? { '--cx': `${crop.x}%`, '--cy': `${crop.y}%`, '--cz': crop.zoom } : undefined) as import('react').CSSProperties | undefined;

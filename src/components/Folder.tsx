@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, type PointerEvent } from 'react';
 import { projectPath, type Project } from '@/content/site';
+import { cropVars } from '@/lib';
 import { useGrowClick } from './GrowProvider';
 import { FolderBack } from './Icons';
 import { SiteImage } from './SiteImage';
@@ -35,7 +36,7 @@ export function Folder({ project }: { project: Project }) {
       <span className="folder-art" ref={art} data-grow={project.slug}>
         <span className="folder-back"><FolderBack /></span>
         <span className="print print-back" />
-        <span className="print print-front"><SiteImage src={project.cover} alt="" sizes="240px" /></span>
+        <span className="print print-front" style={cropVars(project.crop)}><SiteImage src={project.cover} alt="" sizes="240px" /></span>
         <span className="folder-front" />
       </span>
       <span className="caption">
