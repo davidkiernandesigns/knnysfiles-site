@@ -208,7 +208,7 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
   background: var(--umber); border: 3px solid var(--oat); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
   transform: none; transition: transform .25s var(--ease), border-color .15s, box-shadow .25s var(--ease);
 }
-.shot-art img { object-fit: cover; transition: transform .5s var(--ease); }
+.shot-art img { object-fit: cover; object-position: var(--cx, 50%) var(--cy, 50%); transform: scale(var(--cz, 1)); transform-origin: var(--cx, 50%) var(--cy, 50%); transition: transform .5s var(--ease); }
 /* long folder names wrap onto a second centered line, with the photo count right after the name */
 .shot .icon-label { display: block; max-width: 100%; text-align: center; text-wrap: balance; }
 .shot .icon-label small { margin-left: 5px; white-space: nowrap; }
@@ -217,7 +217,7 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 .shot { position: relative; }
 .shot:hover, .shot:focus-visible { z-index: 1; }
 .shot:hover .shot-art, .shot:focus-visible .shot-art { transform: scale(1.04); box-shadow: 0 20px 44px rgba(0, 0, 0, .55); }
-.shot:hover .shot-art img { transform: scale(1.05); }
+.shot:hover .shot-art img { transform: scale(calc(var(--cz, 1) * 1.05)); }
 
 /* the tagline is read aloud on desktop and shown on phones, where the wordmark has room above it */
 .hero-tag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -261,7 +261,22 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 .print-back { background: var(--stone); left: 7.95%; top: 18.1%; transform: rotate(3deg) translate(calc(var(--mx) * 6px), calc(var(--my) * 4px)); }
 .print-front { background: var(--oat); left: 12.2%; top: 11.77%; transform: rotate(-2deg); }
 .print-front img { object-fit: cover; }
-.folder-front { position: absolute; left: 0; right: 0; bottom: 0; height: 63.8%; background: var(--mocha); border-radius: 4% / 7.4%; }
+.folder-front { position: absolute; left: 0; right: 0; bottom: 0; height: 63.8%; background: var(--mocha); border-radius: 4% / 7.4%; transform-origin: 50% 100%; }
+
+/* opening: the front flap swings down toward the viewer, the prints lift out of the folder and fan apart,
+   then the project window grows out of the top print (see useGrowClick). closing plays it back as the window lands. */
+.folder.is-opening.is-opening .folder-art { transform: translateY(-4px); }
+.folder.is-opening.is-opening .folder-front { transform: perspective(600px) rotateX(-62deg); transition: transform .3s cubic-bezier(.3, .7, .3, 1); box-shadow: 0 -10px 24px rgba(0, 0, 0, .35); }
+.folder.is-opening.is-opening .print-front { transform: rotate(-5deg) translateY(-48%) scale(1.04); transition: transform .3s cubic-bezier(.3, .7, .3, 1) .04s; }
+.folder.is-opening.is-opening .print-back { transform: rotate(7deg) translate(6%, -36%); transition: transform .3s cubic-bezier(.3, .7, .3, 1); }
+.folder.is-closing .folder-front { animation: flap-shut .5s var(--ease) both; }
+.folder.is-closing .print-front { animation: print-drop .45s var(--ease) both; }
+.folder.is-closing .print-back { animation: print-drop-back .45s var(--ease) both; }
+@keyframes flap-shut { from { transform: perspective(600px) rotateX(-62deg); } }
+@keyframes print-drop { from { transform: rotate(-5deg) translateY(-48%) scale(1.04); } to { transform: rotate(-2deg); } }
+@keyframes print-drop-back { from { transform: rotate(7deg) translate(6%, -36%); } to { transform: rotate(3deg); } }
+/* a hero photo presses in before its window grows */
+.shot.is-opening.is-opening .shot-art { transform: scale(.95); transition-duration: .12s; }
 .folder:hover .print-front, .folder:focus-visible .print-front { transform: rotate(-2deg) translateY(-22.4%); }
 .folder:hover .print-back, .folder:focus-visible .print-back { transform: rotate(3deg) translate(calc(var(--mx) * 6px), calc(-21% + var(--my) * 4px)); }
 .caption { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 8px; border-radius: 4px; text-align: center; }
@@ -537,7 +552,7 @@ html[data-preload] { overflow: hidden; }
   .icon:active { transform: translateY(-4px); }
   .icon:active .icon-label { background: var(--accent); color: var(--black); }
   .shot:hover .shot-art { transform: none; border-color: var(--oat); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); }
-  .shot:hover .shot-art img { transform: none; }
+  .shot:hover .shot-art img { transform: scale(var(--cz, 1)); }
   .shot:active .shot-art { border-color: var(--accent); }
   .folder:hover .print-front { transform: rotate(-2deg); }
   .folder:hover .print-back { transform: rotate(3deg); }

@@ -110,6 +110,7 @@ export function InquiryBoard({ initial }: { initial: Inquiry[] }) {
               >
                 reply by email
               </a>
+              <a className="btn ghost" href={`/admin/invoices/new?inquiry=${current.id}`}>make an invoice</a>
               {confirm ? (
                 <>
                   <button type="button" className="btn danger" onClick={() => remove(current.id)}>delete for good</button>

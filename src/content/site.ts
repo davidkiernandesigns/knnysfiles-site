@@ -17,6 +17,10 @@ export type Photo = {
   sig?: string; // fingerprint of the original file, so the editor can spot a photo uploaded twice
 };
 
+/* How the cover sits in the home page thumbnail: x and y are the focus point in percent, zoom is 1 (whole) to 3. */
+export type Crop = { x: number; y: number; zoom: number };
+export const defaultCrop: Crop = { x: 50, y: 50, zoom: 1 };
+
 export type Project = {
   slug: string;
   name: string;
@@ -24,6 +28,7 @@ export type Project = {
   cover: string;
   description: string;
   photos: Photo[];
+  crop?: Crop; // missing means centered, as before
 };
 
 /* placeholder generator, kept for reference: real photos or the examples in ./examples.ts are used now */

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Photo, Project, Tone } from '@/content/site';
+import { CropEditor } from './CropEditor';
 import { Field, Picture, thumb } from './fields';
 import { fingerprint, uploadImage } from './upload';
 
@@ -263,6 +264,10 @@ export function FolderEditor({ project, index, count, folders, uploads, open, on
                   setCoverBusy(false);
                 }} />
               <small className="hint">or pick any photo below and choose &ldquo;use as cover&rdquo;.</small>
+            </div>
+            <div className="lab folder-crop">
+              <span>home page thumbnail</span>
+              <CropEditor src={project.cover} crop={project.crop} onChange={(crop) => update((p) => ({ ...p, crop }))} />
             </div>
           </div>
 

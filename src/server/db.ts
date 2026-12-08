@@ -20,6 +20,10 @@ const schema = [
   'CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, ts INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS rate_hits (bucket TEXT NOT NULL, key TEXT NOT NULL, ts INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS rate_hits_lookup ON rate_hits(bucket, key, ts)',
+  `CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, number TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+    data TEXT NOT NULL, total_cents INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  'CREATE INDEX IF NOT EXISTS invoices_created ON invoices(created_at)',
 ];
 
 /* The tables create themselves the first time a cold Worker touches the database, so there is no migration step to forget. */

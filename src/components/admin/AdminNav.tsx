@@ -8,6 +8,7 @@ const links = [
   { href: '/admin', label: 'overview' },
   { href: '/admin/inquiries', label: 'inquiries' },
   { href: '/admin/content', label: 'content' },
+  { href: '/admin/invoices', label: 'invoices' },
 ];
 
 export function AdminNav({ fresh }: { fresh: number }) {
@@ -24,7 +25,7 @@ export function AdminNav({ fresh }: { fresh: number }) {
       <b>knnysfiles admin</b>
       <nav aria-label="admin">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={pathname === l.href ? 'page' : undefined}>
+          <Link key={l.href} href={l.href} aria-current={pathname === l.href || (l.href !== '/admin' && pathname.startsWith(`${l.href}/`)) ? 'page' : undefined}>
             {l.label}
             {l.href === '/admin/inquiries' && fresh > 0 ? <em>{fresh}</em> : null}
           </Link>

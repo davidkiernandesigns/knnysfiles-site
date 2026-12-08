@@ -43,6 +43,13 @@ const instagram = (v: unknown) => {
     return '';
   }
 };
+const crop = (v: unknown) => {
+  const o = (v ?? null) as Record<string, unknown> | null;
+  if (!o || typeof o !== 'object') return undefined;
+  const n = (x: unknown, lo: number, hi: number, d: number) => (Number.isFinite(Number(x)) ? Math.min(hi, Math.max(lo, Number(x))) : d);
+  const c = { x: Math.round(n(o.x, 0, 100, 50) * 10) / 10, y: Math.round(n(o.y, 0, 100, 50) * 10) / 10, zoom: Math.round(n(o.zoom, 1, 3, 1) * 100) / 100 };
+  return c.x === 50 && c.y === 50 && c.zoom === 1 ? undefined : c;
+};
 const size = (v: unknown) => {
   const n = Math.round(Number(v));
   return n > 0 && n < 20000 ? n : undefined;
@@ -96,7 +103,8 @@ export function cleanContent(input: unknown): Content | null {
       ...(size(x?.w) && size(x?.h) ? { w: size(x?.w), h: size(x?.h) } : {}),
       ...(typeof x?.sig === 'string' && /^[a-f0-9]{16,64}$/.test(x.sig) ? { sig: x.sig } : {}),
     }));
-    projects.push({ slug, name, order: projects.length + 1, cover: src(p.cover) || seed.projects[0].cover, description: str(p.description, 1500), photos });
+    const c = crop(p.crop);
+    projects.push({ slug, name, order: projects.length + 1, cover: src(p.cover) || seed.projects[0].cover, description: str(p.description, 1500), photos, ...(c ? { crop: c } : {}) });
   }
   if (!projects.length) return null;
   return { site, about, projects };
@@ -108,6 +116,8 @@ function toWrites(db: D1, content: Content) {
   return [
     upsert('site', content.site),
     upsert('about', content.about),
+    // home page thumbnail crops, by folder link. kept apart from the folders table so it needed no change to it.
+    upsert('crops', Object.fromEntries(content.projects.filter((p) => p.crop).map((p) => [p.slug, p.crop]))),
     db.prepare('DELETE FROM projects'),
     ...content.projects.map((p, i) =>
       db.prepare('INSERT INTO projects (slug, name, sort, cover, description, photos) VALUES (?, ?, ?, ?, ?, ?)')
@@ -138,10 +148,14 @@ async function readContent(db: D1): Promise<Content> {
   return {
     site: (() => { const s = { ...seed.site, ...doc('site') }; return { ...s, theme: theme(s.theme) }; })(),
     about: { ...seed.about, ...doc('about') },
-    projects: rows.results.map((r) => ({
-      slug: r.slug, name: r.name, order: r.sort, cover: r.cover, description: r.description,
-      photos: (() => { try { return JSON.parse(r.photos) as Photo[]; } catch { return []; } })(),
-    })),
+    projects: rows.results.map((r) => {
+      const c = crop((doc('crops') as Record<string, unknown>)[r.slug]);
+      return {
+        slug: r.slug, name: r.name, order: r.sort, cover: r.cover, description: r.description,
+        photos: (() => { try { return JSON.parse(r.photos) as Photo[]; } catch { return []; } })(),
+        ...(c ? { crop: c } : {}),
+      };
+    }),
   };
 }
 

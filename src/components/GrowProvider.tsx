@@ -126,6 +126,10 @@ export function GrowProvider({ children }: { children: ReactNode }) {
           const selector = known?.kind === 'icon' ? `[data-grow-icon="${slug}"]` : `[data-grow="${slug}"]`;
           const to = document.querySelector(selector)?.getBoundingClientRect();
           transition.returning = false;
+          const target = document.querySelector<HTMLElement>(selector);
+          // a folder starts open, so the shrinking window lands in it and the flap closes behind it
+          const folder = target?.closest<HTMLElement>('.folder');
+          folder?.classList.add('is-closing');
           if (to) {
             await animate(
               el,
@@ -140,6 +144,7 @@ export function GrowProvider({ children }: { children: ReactNode }) {
             );
           }
           el.hidden = true;
+          if (folder) setTimeout(() => folder.classList.remove('is-closing'), 520);
         },
       };
       if (push) router.push(known?.href ?? '/#work', { scroll: false });
@@ -175,13 +180,24 @@ export function GrowProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/* Spread onto a folder or desktop icon link, and put artRef on its artwork. */
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/* Spread onto a folder or desktop icon link, and put artRef on its artwork.
+   A folder opens first: its front flap swings down and the prints lift out, then the window grows out of the top print.
+   A hero photo presses in for a beat before its window grows. */
 export function useGrowClick(slug: string, kind: Kind, art: React.RefObject<HTMLElement | null>) {
   const { open } = useContext(GrowContext);
-  return (event: MouseEvent) => {
+  return async (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || prefersReducedMotion() || !art.current) return;
     event.preventDefault();
-    open(art.current, slug, kind);
+    const el = art.current;
+    const host = el.closest<HTMLElement>('.folder, .shot');
+    if (host?.classList.contains('is-opening')) return;
+    host?.classList.add('is-opening');
+    await wait(kind === 'folder' ? 300 : 130);
+    const origin = kind === 'folder' ? el.querySelector<HTMLElement>('.print-front') ?? el : el;
+    open(origin, slug, kind);
+    setTimeout(() => host?.classList.remove('is-opening'), 900);
   };
 }
 
