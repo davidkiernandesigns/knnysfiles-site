@@ -267,7 +267,7 @@ export function FolderEditor({ project, index, count, folders, uploads, open, on
             </div>
             <div className="lab folder-crop">
               <span>thumbnail crop</span>
-              <CropEditor src={project.cover} crop={project.crop} onChange={(crop) => update((p) => ({ ...p, crop }))} />
+              <CropEditor src={project.cover} crop={project.crop ?? undefined} onChange={(crop) => update((p) => ({ ...p, crop: crop ?? null }))} />
             </div>
           </div>
 

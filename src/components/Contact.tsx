@@ -2,7 +2,7 @@
 
 import { animate } from 'motion';
 import { motion, useTransform } from 'motion/react';
-import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type ChangeEvent, type FormEvent, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { useContent } from '@/content/context';
 import { EASE, isSmall, prefersReducedMotion } from '@/lib';
@@ -176,9 +176,26 @@ export function Contact() {
       <motion.div className={`window inquiry${sent ? ' sent' : ''}`} ref={windowRef} {...open}>
         <TitleBar title={sent ? 'inquiry sent' : 'new inquiry'} />
         {sent ? (
-          <motion.div className="sent-body" role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.12 }}>
+          <motion.div className={`sent-body${site.expect.steps.length ? ' has-expect' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.12 }}>
             <h2>inquiry sent</h2>
-            <p>got it. i&apos;ll reply soon.</p>
+            <p role="status">got it. i&apos;ll reply soon.</p>
+            {site.expect.steps.length > 0 && (
+              /* what happens next, written in /admin under "after an inquiry" */
+              <section className="expect" aria-labelledby="expect-title">
+                {site.expect.heading && <h3 id="expect-title">{site.expect.heading}</h3>}
+                <ol className="expect-list">
+                  {site.expect.steps.map((step, i) => (
+                    <li key={i} style={{ '--i': i } as CSSProperties}>
+                      <span className="expect-n" aria-hidden="true">{i + 1}</span>
+                      <span className="expect-copy">
+                        {step.title && <b>{step.title}</b>}
+                        {step.text && <span>{step.text}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
             <button ref={closeRef} className="button" type="button" onClick={() => morph(false)}>close</button>
           </motion.div>
         ) : (

@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { connection } from 'next/server';
-import { defaultTheme, seed, type AboutDoc, type Content, type Photo, type Project, type SiteDoc, type Tone } from '@/content/site';
+import { defaultExpect, defaultTheme, seed, type AboutDoc, type Content, type Photo, type Project, type SiteDoc, type Tone } from '@/content/site';
 import { getDb } from './db';
 import type { D1 } from './types';
 
@@ -50,6 +50,15 @@ const crop = (v: unknown) => {
   const c = { x: Math.round(n(o.x, 0, 100, 50) * 10) / 10, y: Math.round(n(o.y, 0, 100, 50) * 10) / 10, zoom: Math.round(n(o.zoom, 1, 3, 1) * 100) / 100 };
   return c.x === 50 && c.y === 50 && c.zoom === 1 ? undefined : c;
 };
+const expect = (v: unknown): SiteDoc['expect'] => {
+  const o = (v ?? null) as Record<string, unknown> | null;
+  if (!o || typeof o !== 'object') return defaultExpect;
+  const steps = Array.isArray(o.steps)
+    ? o.steps.slice(0, 6).map((x: Record<string, unknown>) => ({ title: str(x?.title, 80).trim(), text: str(x?.text, 300).trim() })).filter((x) => x.title || x.text)
+    : defaultExpect.steps;
+  return { heading: typeof o.heading === 'string' ? str(o.heading, 120) : defaultExpect.heading, steps };
+};
+const slugOf = (v: unknown) => str(v, 80).toLowerCase().replace(/[^a-z0-9-]+/g, '');
 const size = (v: unknown) => {
   const n = Math.round(Number(v));
   return n > 0 && n < 20000 ? n : undefined;
@@ -72,6 +81,8 @@ export function cleanContent(input: unknown): Content | null {
     inquiryIntro: str(s.inquiryIntro, 400),
     photoDimensions: str(s.photoDimensions, 60),
     theme: theme(s.theme),
+    featured: slugOf(s.featured),
+    expect: expect(s.expect),
   };
   const about: AboutDoc = {
     portrait: src(a.portrait) || seed.about.portrait,
@@ -146,7 +157,7 @@ async function readContent(db: D1): Promise<Content> {
     try { return row ? JSON.parse(row.value) : {}; } catch { return {}; }
   };
   return {
-    site: (() => { const s = { ...seed.site, ...doc('site') }; return { ...s, theme: theme(s.theme) }; })(),
+    site: (() => { const s = { ...seed.site, ...doc('site') }; return { ...s, theme: theme(s.theme), featured: slugOf(s.featured), expect: expect(s.expect) }; })(),
     about: { ...seed.about, ...doc('about') },
     projects: rows.results.map((r) => {
       const c = crop((doc('crops') as Record<string, unknown>)[r.slug]);

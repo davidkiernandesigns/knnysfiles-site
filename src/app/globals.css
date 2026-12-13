@@ -209,6 +209,13 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
   transform: none; transition: transform .25s var(--ease), border-color .15s, box-shadow .25s var(--ease);
 }
 .shot-art img { object-fit: cover; object-position: var(--cx, 50%) var(--cy, 50%); transform: scale(var(--cz, 1)); transform-origin: var(--cx, 50%) var(--cy, 50%); transition: transform .5s var(--ease); }
+/* featured folder, picked in /admin: one big photo above the row of the others */
+.shot-flag { position: absolute; left: 10px; top: 10px; z-index: 1; padding: 5px 8px 4px; border-radius: 4px; background: var(--accent); color: var(--black); font: 400 14px/1 var(--display); letter-spacing: .05em; font-style: normal; pointer-events: none; }
+.shots--spotlight { margin-bottom: -6px; }
+.shot--spotlight { width: min(460px, 34vw); gap: 10px; }
+.shots--after-spotlight .shot { width: clamp(130px, 13vw, 180px); }
+.shot--spotlight .shot-art { aspect-ratio: 16 / 9; border-width: 4px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+.shot--spotlight .icon-label { font-size: 15px; }
 /* long folder names wrap onto a second centered line, with the photo count right after the name */
 .shot .icon-label { display: block; max-width: 100%; text-align: center; text-wrap: balance; }
 .shot .icon-label small { margin-left: 5px; white-space: nowrap; }
@@ -232,6 +239,13 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
   .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
   .shot { width: auto; gap: 6px; }
   .shot-art { border-width: 2px; border-radius: 5px; aspect-ratio: 3 / 2; }
+  /* phones: the featured folder spans the full width above the others */
+  .shots--after-spotlight { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; }
+  .shots--after-spotlight .shot { grid-column: span 2; width: auto; }
+  .shots--spotlight { display: block; margin-bottom: 0; }
+  .shots--spotlight .shot { width: auto; }
+  .shot--spotlight .shot-art { aspect-ratio: 16 / 9; border-width: 3px; }
+  .shots--after-spotlight .icon-label { font-size: 12px; }
   .desk-icons { gap: 12px; }
 }
 
@@ -352,6 +366,22 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* the inquiry window itself morphs into this state */
 .inquiry.sent { max-width: 480px; background: var(--umber); }
+.inquiry.sent:has(.has-expect) { max-width: 600px; }
+/* what to expect, after the inquiry is sent: a numbered timeline joined by a thin line */
+.expect { width: 100%; display: grid; gap: 14px; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--edge); }
+.expect h3 { font-size: 34px; line-height: 1; }
+.expect-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.expect-list li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding-bottom: 16px; }
+.expect-list li:last-child { padding-bottom: 0; }
+.expect-list li:not(:last-child)::before { content: ""; position: absolute; left: 16px; top: 34px; bottom: 4px; width: 1px; background: var(--edge); }
+.expect-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--accent); color: var(--accent); font: 400 19px/1 var(--display); padding-top: 2px; }
+.expect-copy { display: grid; gap: 2px; padding-top: 5px; }
+.expect-copy b { font: 400 24px/1.05 var(--display); color: var(--oat); }
+.expect-copy span { font-size: 14px; line-height: 1.5; color: var(--stone); }
+@media (prefers-reduced-motion: no-preference) {
+  .expect-list li { animation: expect-in .5s var(--ease) both; animation-delay: calc(.25s + var(--i, 0) * 90ms); }
+}
+@keyframes expect-in { from { opacity: 0; transform: translateY(10px); } }
 .sent-body { padding: 28px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; outline: 0; }
 .sent-body h2 { font-size: 56px; line-height: 1.05; }
 @media (max-width: 767px) {

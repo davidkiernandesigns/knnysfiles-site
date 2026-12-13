@@ -259,15 +259,15 @@ button.pill.warn:hover { background: var(--oat); }
 .dk-reply { background: var(--black); border: 1px solid var(--edge); border-radius: 8px; padding: 10px 14px; font-size: 14px; white-space: pre-wrap; }
 .dk-reply span { color: var(--accent); font-weight: 500; }
 .pill.dk-received { color: var(--oat); border-color: var(--stone); }
-.pill.dk-in_progress { color: var(--oat); background: color-mix(in srgb, var(--mocha) 45%, transparent); border-color: var(--mocha); }
-.pill.dk-done { color: var(--black); background: var(--accent); border-color: var(--accent); }
+.pill.dk-in_progress { color: var(--oat); background: color-mix(in srgb, var(--st-sent) 30%, transparent); border-color: var(--st-sent); }
+.pill.dk-done { color: #0e0e0d; background: var(--st-paid); border-color: var(--st-paid); }
 .pill.dk-declined { color: var(--error); }
 .dk-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dk-summary { font-size: 15px; line-height: 1.55; }
 .dk-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
 .dk-dl dt { color: var(--stone); }
 .dk-dl dd { margin: 0; overflow-wrap: anywhere; }
-.dk-up { color: var(--accent); } .dk-down { color: var(--error); }
+.dk-up { color: var(--st-paid); } .dk-down { color: var(--st-overdue); }
 .dk-plan { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dk-plan strong { font-weight: 500; font-size: 17px; }
 .dk-incl { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
@@ -275,7 +275,8 @@ button.pill.warn:hover { background: var(--oat); }
 
 /* invoices: list. one color per status, used on the filter chips, the status menus and the quick buttons:
    draft gray, sent cobalt, overdue red, paid green, void faded */
-.adm { --st-draft: var(--stone); --st-sent: var(--mocha-light); --st-overdue: var(--error); --st-paid: var(--accent); --st-void: color-mix(in srgb, var(--stone) 55%, transparent); }
+/* status colors are fixed, not the brand colors: paid stays green and overdue red whatever colors the site uses */
+.adm { --st-draft: var(--stone); --st-sent: #8ea6ff; --st-overdue: #ff8a73; --st-paid: #a8e86c; --st-void: color-mix(in srgb, var(--stone) 55%, transparent); }
 .inv-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tile--overdue b { color: var(--error); }
 .inv-toolbar { align-items: center; }
@@ -295,7 +296,7 @@ button.pill.warn:hover { background: var(--oat); }
 .adm .inv-search { width: 230px; padding: 8px 12px; font-size: 14px; }
 .inv-bulk { margin-top: -4px; }
 .inv-mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--st); }
-.btn.small.inv-mark:not(.ghost) { background: var(--st); color: var(--black); }
+.btn.small.inv-mark:not(.ghost) { background: var(--st); color: #0e0e0d; }
 .btn.small.inv-mark:not(.ghost):hover { background: var(--oat); }
 .inv-table { display: grid; }
 .inv-row { display: grid; grid-template-columns: 24px 120px minmax(0, 1.3fr) 1fr 100px 100px 120px 96px; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 8px; font-size: 14px; border-bottom: 1px solid var(--edge); transition: background .15s, opacity .15s; }
@@ -317,10 +318,10 @@ button.pill.warn:hover { background: var(--oat); }
 .adm .inv-status select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .inv-next { display: flex; justify-content: flex-end; }
 .pill.inv-draft { color: var(--stone); }
-.pill.inv-sent { color: var(--oat); border-color: var(--mocha); background: color-mix(in srgb, var(--mocha) 35%, transparent); }
-.pill.inv-paid { color: var(--black); background: var(--accent); border-color: var(--accent); }
+.pill.inv-sent { color: var(--oat); border-color: var(--st-sent); background: color-mix(in srgb, var(--st-sent) 30%, transparent); }
+.pill.inv-paid { color: #0e0e0d; background: var(--st-paid); border-color: var(--st-paid); }
 .pill.inv-void { color: var(--stone); text-decoration: line-through; }
-.pill.inv-overdue { color: var(--black); background: var(--error); border-color: var(--error); }
+.pill.inv-overdue { color: #0e0e0d; background: var(--st-overdue); border-color: var(--st-overdue); }
 
 /* invoices: editor beside a live preview of the sheet */
 .inv-layout { display: grid; grid-template-columns: minmax(0, 470px) minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -436,6 +437,15 @@ button.pill.warn:hover { background: var(--oat); }
   .inv-sum, .inv-notes, .inv-terms { break-inside: avoid; }
 }
 
+/* featured folder on the home page */
+.featured-card { grid-template-columns: minmax(0, 360px); align-items: start; }
+/* after an inquiry: editable steps */
+.expect-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.expect-step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px; border-radius: 10px; background: var(--black); border: 1px solid var(--edge); }
+.expect-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--accent); color: var(--accent); font: 400 18px/1 var(--display); margin-top: 18px; }
+.expect-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; }
+.expect-ctl { display: flex; gap: 6px; margin-top: 20px; }
+
 /* login */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
 .login form { width: min(380px, 100%); display: grid; gap: 14px; background: var(--umber); border: 1px solid var(--edge); border-radius: 12px; padding: 28px; }
@@ -458,6 +468,9 @@ button.pill.warn:hover { background: var(--oat); }
   .dk-head .dk-mark { width: 44px; }
   .cms-nav { position: static; margin: -12px -14px 0; padding: 8px 14px; }
   .folder-settings { grid-template-columns: minmax(0, 1fr); }
+  .featured-card, .expect-fields { grid-template-columns: minmax(0, 1fr); }
+  .expect-step { grid-template-columns: 32px minmax(0, 1fr); }
+  .expect-ctl { grid-column: 1 / -1; margin-top: 0; }
   .crop-frame { width: min(200px, 55vw); }
   .tiles-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
   .grid-hint { margin-left: 0; flex-basis: 100%; }

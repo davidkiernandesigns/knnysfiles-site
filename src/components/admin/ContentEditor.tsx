@@ -5,6 +5,7 @@ import { defaultTheme, type Content, type Theme } from '@/content/site';
 import { ColorField, ColorPreview, colorFields, Field, Picture, readability } from './fields';
 import { FolderEditor, newUid, type EPhoto, type EProject } from './FolderEditor';
 import { uploadImage } from './upload';
+import { adminReadable, themeVars } from '@/lib';
 
 /* The editor works on a copy of the content where every folder and photo has a temporary id, so photos can be dragged,
    selected and undone reliably. The ids never leave the browser: the server keeps only the fields it knows. */
@@ -195,6 +196,15 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
   const handle = handleFrom(about.instagramUrl);
   const handleMismatch = handle && about.instagramHandle.trim() && handle.toLowerCase() !== about.instagramHandle.trim().toLowerCase();
   const themeIsDefault = JSON.stringify(site.theme) === JSON.stringify(defaultTheme);
+  const adminFollows = adminReadable(site.theme);
+
+  /* the admin previews color changes as they're made. leaving the page or saving hands back to the saved colors */
+  useEffect(() => {
+    const root = document.documentElement;
+    const vars = adminReadable(site.theme) ? themeVars(site.theme) : themeVars(defaultTheme);
+    Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    return () => Object.keys(vars).forEach((k) => root.style.removeProperty(k));
+  }, [site.theme]);
 
   return (
     <>
@@ -214,6 +224,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         <a href="#site">site</a>
         <a href="#colors">colors</a>
         <a href="#about">about</a>
+        <a href="#expect">after an inquiry</a>
         <a href="#folders">folders</a>
         <span className="cms-nav-folders">
           {projects.map((p) => (
@@ -283,7 +294,8 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
           <button type="button" className="btn ghost small" disabled={themeIsDefault}
             onClick={() => change((c) => ({ ...c, site: { ...c.site, theme: defaultTheme } }), 'reset the colors')}>reset to the original colors</button>
         </div>
-        <p className="empty">four colors run the whole site. lighter and darker shades (panels, lines, small text) are mixed from them automatically.</p>
+        <p className="empty">four colors run the whole site and this admin. lighter and darker shades (panels, lines, small text) are mixed from them automatically.</p>
+        {!adminFollows && <p className="note" role="status">the text color is too hard to read on this background, so the admin is keeping the original colors until that&apos;s fixed. the public site will use what you pick.</p>}
         <div className="colors">
           <div className="color-fields">
             {colorFields.map((f) => (
@@ -310,6 +322,40 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         />
       </section>
 
+      <section className="card" id="expect" aria-labelledby="expect-h">
+        <div className="card-head">
+          <div>
+            <h2 id="expect-h">after an inquiry</h2>
+            <p className="empty">shown on the thank-you screen once someone sends the book a shoot form. remove every step to hide it.</p>
+          </div>
+          <button type="button" className="btn ghost small" disabled={site.expect.steps.length >= 6}
+            onClick={() => setSite('expect', { ...site.expect, steps: [...site.expect.steps, { title: '', text: '' }] })}>add a step</button>
+        </div>
+        <Field label="heading" value={site.expect.heading} onChange={(v) => setSite('expect', { ...site.expect, heading: v })} />
+        <ol className="expect-steps">
+          {site.expect.steps.map((step, i) => {
+            const steps = site.expect.steps;
+            const put = (next: typeof steps) => setSite('expect', { ...site.expect, steps: next });
+            const swap = (j: number) => { const n = [...steps]; [n[i], n[j]] = [n[j], n[i]]; put(n); };
+            return (
+              <li key={i} className="expect-step">
+                <span className="expect-num" aria-hidden="true">{i + 1}</span>
+                <div className="expect-fields">
+                  <Field label={`step ${i + 1}`} value={step.title} placeholder="the shoot" onChange={(v) => put(steps.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
+                  <Field label="what happens" value={step.text} placeholder="we bring your vision to life." onChange={(v) => put(steps.map((x, j) => (j === i ? { ...x, text: v } : x)))} />
+                </div>
+                <span className="expect-ctl">
+                  <button type="button" className="btn ghost small icon-btn" aria-label={`move step ${i + 1} up`} disabled={i === 0} onClick={() => swap(i - 1)}>↑</button>
+                  <button type="button" className="btn ghost small icon-btn" aria-label={`move step ${i + 1} down`} disabled={i === steps.length - 1} onClick={() => swap(i + 1)}>↓</button>
+                  <button type="button" className="btn danger small" onClick={() => change((c) => ({ ...c, site: { ...c.site, expect: { ...c.site.expect, steps: c.site.expect.steps.filter((_, j) => j !== i) } } }), `removed step ${i + 1}`)}>remove</button>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {!site.expect.steps.length && <p className="empty">no steps, so the thank-you screen just says the inquiry was sent.</p>}
+      </section>
+
       <div className="adm-head" id="folders">
         <div>
           <h2 className="folders-title">folders</h2>
@@ -317,6 +363,20 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         </div>
         <button type="button" className="btn ghost" onClick={addFolder}>add a folder</button>
       </div>
+
+      <section className="card featured-card" aria-labelledby="featured-h">
+        <h2 id="featured-h" className="visually-hidden">featured folder</h2>
+        <div className="lab featured-pick">
+          <label htmlFor="featured-folder">featured on the home page</label>
+          <select id="featured-folder" value={site.featured} onChange={(e) => setSite('featured', e.target.value)}>
+            <option value="">none</option>
+            {projects.map((p) => (
+              <option key={p.uid} value={p.slug} disabled={!p.slug}>{p.name}{p.slug ? '' : ' (save first)'}</option>
+            ))}
+          </select>
+          <small className="hint">shown as one big photo above the other folders. the crop you set for that folder is used for it.</small>
+        </div>
+      </section>
 
       {projects.map((p, i) => (
         <FolderEditor

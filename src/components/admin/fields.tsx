@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { Theme } from '@/content/site';
+import { contrast } from '@/lib';
+
+export { contrast };
 
 /* small previews, so the editor never loads full-size photos */
 export const thumb = (src: string, w = 320) =>
@@ -41,20 +44,6 @@ export function Picture({ src, label, onFile, busy, off }: { src: string; label:
 }
 
 /* ---------- colors ---------- */
-
-const channel = (v: number) => {
-  const c = v / 255;
-  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-const luminance = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
-};
-/* WCAG contrast ratio between two #rrggbb colors */
-export const contrast = (a: string, b: string) => {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-};
 
 export const colorFields: { key: keyof Theme; label: string; hint: string }[] = [
   { key: 'background', label: 'background', hint: 'the page and windows' },

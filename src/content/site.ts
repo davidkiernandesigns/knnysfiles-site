@@ -28,7 +28,7 @@ export type Project = {
   cover: string;
   description: string;
   photos: Photo[];
-  crop?: Crop; // missing means centered, as before
+  crop?: Crop | null; // missing or null means centered, as before. the editor sends null to reset it
 };
 
 /* placeholder generator, kept for reference: real photos or the examples in ./examples.ts are used now */
@@ -58,10 +58,26 @@ export const defaultTheme: Theme = {
   accent: '#cfff5e', // bright green: buttons, the thing to click
 };
 
+/* the steps shown after someone sends an inquiry. an empty list hides the section */
+export type ExpectStep = { title: string; text: string };
+export type Expect = { heading: string; steps: ExpectStep[] };
+
+export const defaultExpect: Expect = {
+  heading: 'from inquiry to archive.',
+  steps: [
+    { title: 'the inquiry', text: 'tell me what you have in mind.' },
+    { title: 'the planning', text: 'we discuss the location, vision and details.' },
+    { title: 'the shoot', text: 'we bring your vision to life.' },
+    { title: 'the delivery', text: 'receive your edited photographs in a private online gallery.' },
+  ],
+};
+
 export type SiteDoc = {
   name: string; tagline: string; city: string; email: string; emailShort: string;
   heroWallpaper: Wallpaper; heroWallpaperSmall: Wallpaper; inquiryIntro: string; photoDimensions: string;
   theme: Theme;
+  featured: string; // the folder (by its link) shown as one big photo above the home page row. empty for none
+  expect: Expect;
 };
 
 export type AboutDoc = {
@@ -82,6 +98,8 @@ export const site: SiteDoc = {
   inquiryIntro: "tell me about the shoot and i'll reply with availability and pricing.",
   photoDimensions: '6000 × 4000 px',
   theme: defaultTheme,
+  featured: '',
+  expect: defaultExpect,
 };
 
 export const about: AboutDoc = {

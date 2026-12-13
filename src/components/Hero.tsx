@@ -13,13 +13,21 @@ import { SiteLink } from './SiteLink';
 import { SiteImage, Wallpaper } from './SiteImage';
 
 /* A project's cover photo sitting on the desktop like a picture file. Clicking it grows the window out of the photo. */
-function ProjectShot({ project, index }: { project: Project; index: number }) {
+function ProjectShot({ project, index, featured }: { project: Project; index: number; featured?: boolean }) {
   const art = useRef<HTMLSpanElement>(null);
   const open = useGrowClick(project.slug, 'icon', art);
+  const sizes = featured ? '(max-width: 767px) 92vw, 460px' : '(max-width: 767px) 30vw, 220px';
   return (
-    <Link className="icon shot" href={projectPath(project.slug)} style={{ '--i': index } as CSSProperties} onClick={open} aria-label={`open ${project.name}, ${project.photos.length} photos`}>
+    <Link
+      className={`icon shot${featured ? ' shot--featured shot--spotlight' : ''}`}
+      href={projectPath(project.slug)}
+      style={{ '--i': index } as CSSProperties}
+      onClick={open}
+      aria-label={`open ${project.name}, ${project.photos.length} photos${featured ? ', featured' : ''}`}
+    >
       <span className="icon-art shot-art" ref={art} data-grow-icon={project.slug} style={cropVars(project.crop)}>
-        <SiteImage src={project.cover} alt="" sizes="(max-width: 767px) 45vw, 220px" />
+        <SiteImage src={project.cover} alt="" sizes={sizes} />
+        {featured && <em className="shot-flag">featured</em>}
       </span>
       <span className="icon-label">{project.name}<small>{project.photos.length}</small></span>
     </Link>
@@ -74,6 +82,9 @@ function useDock() {
 export function Hero() {
   const { about, projects, site } = useContent();
   const dock = useDock();
+  /* the folder picked as featured in /admin sits alone as one big photo above the row of the others */
+  const featured = projects.find((p) => p.slug && p.slug === site.featured);
+  const ordered = featured ? projects.filter((p) => p !== featured) : projects;
   const { scrollY } = useScroll();
   const drift = (rate: number) => (y: number) =>
     prefersReducedMotion() ? 0 : y * rate * (isSmall() ? 0.35 : 1);
@@ -98,9 +109,14 @@ export function Hero() {
           <p className="hero-tag">{site.tagline}</p>
         </div>
         <div className="icons" ref={dock}>
-          <div className="shots">
-            {projects.map((p, i) => (
-              <ProjectShot key={p.slug} project={p} index={i} />
+          {featured && (
+            <div className="shots shots--spotlight">
+              <ProjectShot project={featured} index={0} featured />
+            </div>
+          )}
+          <div className={`shots${featured ? ' shots--after-spotlight' : ''}`}>
+            {ordered.map((p, i) => (
+              <ProjectShot key={p.slug} project={p} index={featured ? i + 1 : i} />
             ))}
           </div>
           <div className="desk-icons" data-dock="120">
