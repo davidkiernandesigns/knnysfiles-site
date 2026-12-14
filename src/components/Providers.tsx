@@ -23,6 +23,12 @@ export function useScrollTo() {
     (target: HTMLElement | number) => {
       const immediate = prefersReducedMotion();
       if (lenis) {
+        /* from the phone menu the page is still locked. unlock first: left to the menu closing, the restart
+           happens a moment later and cancels the scroll */
+        if (lenis.isStopped) {
+          document.body.classList.remove('locked');
+          lenis.start();
+        }
         lenis.scrollTo(target, { duration: 0.6, easing: inOut, immediate, force: true });
         return;
       }
