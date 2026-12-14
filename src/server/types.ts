@@ -36,4 +36,19 @@ export type Env = {
   webhook: string;
   studioUrl: string;
   studioKey: string;
+  mailTo: string;
+  mailFrom: string;
+  EMAIL: SendEmail | null;
 };
+
+/* Cloudflare's send_email binding (the part used here) */
+export interface SendEmail {
+  send(message: {
+    from: string | { email: string; name: string };
+    to: string | string[];
+    replyTo?: string;
+    subject: string;
+    text: string;
+    html: string;
+  }): Promise<unknown>;
+}

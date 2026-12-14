@@ -1,5 +1,5 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
-import type { D1, Env, ImagesBinding, R2 } from './types';
+import type { D1, Env, ImagesBinding, R2, SendEmail } from './types';
 
 /* One place that reads bindings and secrets. Off Cloudflare (plain `next start`) there is no database or storage,
    so everything degrades: the public site renders the starting content and /admin says what is missing. */
@@ -22,5 +22,9 @@ export function getEnv(): Env {
     webhook: text('INQUIRY_WEBHOOK_URL'),
     studioUrl: text('STUDIO_URL'),
     studioKey: text('STUDIO_KEY'),
+    // booking emails (src/server/notify.ts): two vars and the send_email binding, all in wrangler.jsonc
+    mailTo: text('MAIL_TO'),
+    mailFrom: text('MAIL_FROM'),
+    EMAIL: (bindings.EMAIL as SendEmail | undefined) ?? null,
   };
 }

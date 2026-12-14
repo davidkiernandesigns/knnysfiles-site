@@ -4,3 +4,6 @@ ADMIN_PASSWORD=change-me
 # optional. the David Kiernan Designs tab in /admin. the key comes from Studio OS: Websites > this site > Connect Studio tab.
 STUDIO_URL=https://dk-studio-os.davidnk-business.workers.dev
 STUDIO_KEY=
+# optional. booking emails (see README). `npm run dev` only simulates sending, nothing leaves your machine.
+MAIL_TO=
+MAIL_FROM=

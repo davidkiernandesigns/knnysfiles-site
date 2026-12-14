@@ -3,6 +3,8 @@ import { recordEvent } from '@/server/analytics';
 import { clientIp } from '@/server/auth';
 import { getEnv } from '@/server/env';
 import { addInquiry } from '@/server/inquiries';
+import { getContentForAdmin } from '@/server/content';
+import { notifyInquiry } from '@/server/notify';
 import { overLimit } from '@/server/rate';
 
 const clean = (value: unknown, max = 2000) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -47,6 +49,9 @@ export async function POST(request: Request) {
 
   if (saved) {
     await recordEvent(request, { kind: 'inquiry', path: '/', detail: inquiry.type }, clientIp(request)).catch(() => {});
+    // an email to the owner, if booking emails are set up (src/server/notify.ts)
+    const site = await getContentForAdmin().then((c) => c.content.site).catch(() => null);
+    if (site) notifyInquiry(inquiry, site, `${new URL(request.url).origin}/admin/inquiries`);
     if (webhook) {
       await fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(inquiry) }).catch(() => {});
     }

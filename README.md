@@ -52,6 +52,14 @@ and add the admin password as a secret on the worker (dashboard: settings, varia
 
 **david kiernan designs tab.** `STUDIO_URL` is set in `wrangler.jsonc`. add the site key as a secret: `npx wrangler secret put STUDIO_KEY`. the key comes from studio os: websites, this site, "connect studio tab". the site's live address has to be filled in there too, or photos attached to requests are dropped. until the key is set the tab says it isn't connected yet.
 
+**booking emails.** every new inquiry is also emailed to the owner, with reply-to set to the visitor. cloudflare sends it (email routing), free to verified addresses, with no other service or key. to switch it on:
+
+1. the domain is in this cloudflare account, with email routing enabled for it. this replaces any other mail records on the root domain.
+2. the owner's address is added as a destination address in email routing, and they click the verification link.
+3. in `wrangler.jsonc`, `MAIL_TO` is that address, `MAIL_FROM` is an address on the domain, and the `send_email` line is there.
+
+inquiries are always saved to the database first, so a failed email never loses one. moving the site to another cloudflare account means doing steps 1 and 2 again there.
+
 optional: `INQUIRY_WEBHOOK_URL` as a secret sends a copy of each inquiry to a webhook (slack, zapier, an email service). inquiries are always saved to the database either way.
 
 test the cloudflare runtime locally with `npm run preview`.

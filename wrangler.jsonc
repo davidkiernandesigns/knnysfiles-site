@@ -10,5 +10,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "knnysfiles-db" }],
   "observability": { "enabled": true },
   // the David Kiernan Designs tab in /admin talks to Studio OS here. STUDIO_KEY is a secret (see README).
-  "vars": { "STUDIO_URL": "https://dk-studio-os.davidnk-business.workers.dev" }
+  // MAIL_TO is where new inquiries are emailed, from MAIL_FROM. it also needs the send_email binding below (see README).
+  // needs Email Routing on the domain and every MAIL_TO address verified in Cloudflare.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": { "STUDIO_URL": "https://dk-studio-os.davidnk-business.workers.dev", "MAIL_TO": "knnygbiz@gmail.com", "MAIL_FROM": "the archive <bookings@knnysarchive.com>" }
 }
