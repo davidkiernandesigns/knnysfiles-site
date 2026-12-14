@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useContent } from '@/content/context';
 import { projectPath } from '@/content/site';
-import { clamp, isSmall, prefersReducedMotion, cropVars } from '@/lib';
+import { breakable, clamp, isSmall, prefersReducedMotion, cropVars } from '@/lib';
 import { useGrowClick } from './GrowProvider';
 import type { Project } from '@/content/site';
 import { AliasIcon, TextIcon } from './Icons';
@@ -29,7 +29,7 @@ function ProjectShot({ project, index, featured }: { project: Project; index: nu
         <SiteImage src={project.cover} alt="" sizes={sizes} />
         {featured && <em className="shot-flag">featured</em>}
       </span>
-      <span className="icon-label">{project.name}<small>{project.photos.length}</small></span>
+      <span className="icon-label">{breakable(project.name)}<small>{project.photos.length}</small></span>
     </Link>
   );
 }
