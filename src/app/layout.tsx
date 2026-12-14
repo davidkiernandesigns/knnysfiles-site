@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { site } from '@/content/site';
+import { SITE_URL } from '@/server/seo';
 import './globals.css';
 
 const inter = localFont({
@@ -21,6 +22,7 @@ const leagueGothic = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: site.name, template: `%s, ${site.name}` },
   description: `${site.name}, photography by Kenny Graham.`,
 };

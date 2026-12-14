@@ -1,8 +1,15 @@
 import type { Metadata } from 'next';
 import { TitleBar } from '@/components/Window';
 import { getContent } from '@/server/content';
+import { pageMeta } from '@/server/seo';
 
-export const metadata: Metadata = { title: 'privacy' };
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getContent();
+  return {
+    title: 'privacy',
+    ...pageMeta(content, { path: '/privacy', title: `privacy, ${content.site.name}`, description: `What ${content.site.name} collects from visitors and what it is used for.` }),
+  };
+}
 
 /* Written from what the code actually does (src/server, src/track.ts). If the site starts collecting something new,
    update this page in the same change. Last reviewed with the code on the date below. */

@@ -505,6 +505,7 @@ body.menu-open .book, body.menu-open .logo { opacity: 0; pointer-events: none; }
 .legal-body p, .legal-body li { max-width: 60ch; text-wrap: pretty; color: color-mix(in srgb, var(--oat) 86%, var(--black)); }
 .legal-body ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .legal-body b { font-weight: 500; color: var(--oat); }
+.legal-body a.button { justify-self: start; color: var(--on-accent); text-decoration: none; }
 .legal-body a, .form-note a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .legal-meta { font-size: 13px; color: var(--stone) !important; }
 .form-note { font-size: 13px; line-height: 1.5; color: var(--stone); margin-top: -12px; }

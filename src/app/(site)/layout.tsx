@@ -12,7 +12,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getContent();
   return {
     title: { absolute: site.name, template: `%s, ${site.name}` },
-    description: `${site.name}, photography by Kenny Graham${site.city ? ` in ${site.city}` : ''}.`,
   };
 }
 
