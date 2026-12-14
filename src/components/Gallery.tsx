@@ -16,10 +16,10 @@ import { PathBar, Sidebar, TitleBar } from './Window';
 /* width / height. Photos saved from /admin carry their size; older ones are measured once they load. */
 const ratioOf = (p: Photo) => (p.w && p.h ? p.w / p.h : 1.5);
 
-function Shot({ photo, label, sizes, onRatio }: { photo: Photo; label?: boolean; sizes: string; onRatio?: (r: number) => void }) {
+function Shot({ photo, label, alt, sizes, onRatio, eager, first }: { photo: Photo; label?: boolean; alt?: string; sizes: string; onRatio?: (r: number) => void; eager?: boolean; first?: boolean }) {
   if (!photo.image) return <span className={`ph tone-${photo.tone}`}>{label ? photo.alt : ''}</span>;
   const measure = onRatio ? (img: HTMLImageElement) => img.naturalWidth && img.naturalHeight && onRatio(img.naturalWidth / img.naturalHeight) : undefined;
-  return <SiteImage src={photo.image} alt={label ? photo.alt : ''} sizes={sizes} onLoad={measure} />;
+  return <SiteImage src={photo.image} alt={alt ?? (label ? photo.alt : '')} sizes={sizes} onLoad={measure} eager={eager} first={first} />;
 }
 
 /* Quick Look: a window over the grid with the whole photo, arrows, and the file details in the title bar. */
@@ -163,7 +163,7 @@ export function Gallery({ project }: { project: Project }) {
                       onClick={() => setOpen(i)}
                     >
                       <span className="tile-box">
-                        <Shot photo={p} sizes="(max-width: 767px) 60vw, (max-width: 1279px) 40vw, 30vw" onRatio={p.w && p.h ? undefined : (x) => measured(i, x)} />
+                        <Shot photo={p} alt={p.alt || `${name}, photo ${i + 1}`} eager={i < 4} first={i === 0} sizes="(max-width: 767px) 60vw, (max-width: 1279px) 40vw, 30vw" onRatio={p.w && p.h ? undefined : (x) => measured(i, x)} />
                       </span>
                     </button>
                   );

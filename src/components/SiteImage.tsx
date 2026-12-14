@@ -9,11 +9,13 @@ const unsplashLoader: ImageLoader = ({ src, width, quality }) => `${src}?w=${wid
 const loaderFor = (src: string) =>
   src.startsWith('/media/') ? mediaLoader : src.startsWith('https://images.unsplash.com/') ? unsplashLoader : undefined;
 
-type Props = { src: string; alt: string; sizes: string; className?: string; onLoad?: (img: HTMLImageElement) => void };
+type Props = { src: string; alt: string; sizes: string; className?: string; onLoad?: (img: HTMLImageElement) => void; eager?: boolean; first?: boolean };
 
-export function SiteImage({ src, alt, sizes, className, onLoad }: Props) {
+/* eager: on screen as the page opens, so not lazy loaded. first: the one to fetch ahead of the rest */
+export function SiteImage({ src, alt, sizes, className, onLoad, eager, first }: Props) {
   return (
     <Image className={className} src={src} alt={alt} sizes={sizes} loader={loaderFor(src)} fill
+      loading={eager ? 'eager' : undefined} fetchPriority={first ? 'high' : undefined}
       onLoad={onLoad ? (e) => onLoad(e.currentTarget) : undefined} />
   );
 }

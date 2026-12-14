@@ -16,6 +16,10 @@ const security = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async redirects() {
+    // one address for the site: www goes to the bare domain
+    return [{ source: '/:path*', has: [{ type: 'host', value: 'www.knnysarchive.com' }], destination: 'https://knnysarchive.com/:path*', permanent: true }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: security }];
   },
