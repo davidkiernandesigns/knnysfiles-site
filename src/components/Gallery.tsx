@@ -153,6 +153,7 @@ export function Gallery({ project }: { project: Project }) {
               <div className="wall">
                 {photos.map((p, i) => {
                   const r = p.w && p.h ? ratioOf(p) : ratios[i] ?? ratioOf(p);
+                  /* phones: tiles are small, so they ask for a smaller copy (portraits narrower still). quick look loads it full size */
                   return (
                     <button
                       key={p.file + i}
@@ -163,7 +164,7 @@ export function Gallery({ project }: { project: Project }) {
                       onClick={() => setOpen(i)}
                     >
                       <span className="tile-box">
-                        <Shot photo={p} alt={p.alt || `${name}, photo ${i + 1}`} eager={i < 4} first={i === 0} sizes="(max-width: 767px) 60vw, (max-width: 1279px) 40vw, 30vw" onRatio={p.w && p.h ? undefined : (x) => measured(i, x)} />
+                        <Shot photo={p} alt={p.alt || `${name}, photo ${i + 1}`} eager={i < 4} first={i === 0} sizes={`(max-width: 767px) ${r > 1 ? 48 : 29}vw, (max-width: 1279px) 40vw, 30vw`} onRatio={p.w && p.h ? undefined : (x) => measured(i, x)} />
                       </span>
                     </button>
                   );
