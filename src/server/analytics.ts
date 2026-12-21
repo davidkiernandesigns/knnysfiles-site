@@ -64,16 +64,24 @@ export async function getStats(days: number) {
   const views = "kind = 'view'";
 
   const [totals, daily, pages, sources, campaigns, devices, countries, inquiryDays] = await Promise.all([
-    q(`SELECT COUNT(*) AS views, COUNT(DISTINCT visitor || date(ts / 1000, 'unixepoch')) AS visitors FROM events WHERE ${views} AND ts >= ?`, since),
+    /* visitor-days counted on the site's local calendar, the same days the chart uses, so the total equals the chart's sum */
+    q(`SELECT COUNT(*) AS views, COUNT(DISTINCT visitor || date(ts / 1000 + ?, 'unixepoch')) AS visitors FROM events WHERE ${views} AND ts >= ?`, off, since),
     q(`SELECT date(ts / 1000 + ?, 'unixepoch') AS day, COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS views FROM events WHERE ${views} AND ts >= ? GROUP BY day`, off, since),
     q(`SELECT path, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors FROM events WHERE ${views} AND ts >= ? GROUP BY path ORDER BY views DESC LIMIT 12`, since),
     q(`SELECT ${SOURCE} AS name, COUNT(DISTINCT visitor) AS visitors FROM events WHERE ${views} AND ts >= ? GROUP BY name ORDER BY visitors DESC LIMIT 10`, since),
     q(`SELECT campaign AS name, source, medium, COUNT(DISTINCT visitor) AS visitors FROM events WHERE ${views} AND campaign != '' AND ts >= ? GROUP BY campaign, source, medium ORDER BY visitors DESC LIMIT 10`, since),
     q(`SELECT device AS name, COUNT(DISTINCT visitor) AS visitors FROM events WHERE ${views} AND ts >= ? GROUP BY device ORDER BY visitors DESC`, since),
     q(`SELECT country AS name, COUNT(DISTINCT visitor) AS visitors FROM events WHERE ${views} AND country != '' AND ts >= ? GROUP BY country ORDER BY visitors DESC LIMIT 8`, since),
-    q(`SELECT date(ts / 1000 + ?, 'unixepoch') AS day, COUNT(*) AS n FROM events WHERE kind = 'inquiry' AND ts >= ? GROUP BY day`, off, since),
+    /* inquiries come from the inquiries table, so the overview agrees with the inquiries page (a deleted spam inquiry stops counting) */
+    q(`SELECT date(created_at / 1000 + ?, 'unixepoch') AS day, COUNT(*) AS n FROM inquiries WHERE created_at >= ? GROUP BY day`, off, since),
   ]);
-  const inquiries = await db.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'inquiry' AND ts >= ?").bind(since).first<{ n: number }>();
+  const inquiries = await db.prepare('SELECT COUNT(*) AS n FROM inquiries WHERE created_at >= ?').bind(since).first<{ n: number }>();
+  /* the period before, same length, for the "vs previous" deltas */
+  const before = since - days * DAY;
+  const [prevTotals, prevInquiries] = await Promise.all([
+    db.prepare(`SELECT COUNT(*) AS views, COUNT(DISTINCT visitor || date(ts / 1000 + ?, 'unixepoch')) AS visitors FROM events WHERE ${views} AND ts >= ? AND ts < ?`).bind(off, before, since).first<{ views: number; visitors: number }>(),
+    db.prepare('SELECT COUNT(*) AS n FROM inquiries WHERE created_at >= ? AND created_at < ?').bind(before, since).first<{ n: number }>(),
+  ]);
   const clicks = await q(`SELECT detail AS name, COUNT(*) AS n FROM events WHERE kind = 'click' AND ts >= ? GROUP BY detail ORDER BY n DESC`, since);
 
   const byDay = new Map(daily.map((r) => [String(r.day), r]));
@@ -90,6 +98,11 @@ export async function getStats(days: number) {
   return {
     views: Number(totals[0]?.views ?? 0), visitors, inquiries: inquiries?.n ?? 0,
     rate: visitors ? ((inquiries?.n ?? 0) / visitors) * 100 : 0,
+    prev: (() => {
+      const v = Number(prevTotals?.visitors ?? 0);
+      const n = Number(prevInquiries?.n ?? 0);
+      return { visitors: v, views: Number(prevTotals?.views ?? 0), inquiries: n, rate: v ? (n / v) * 100 : 0 };
+    })(),
     series, pages, sources, campaigns, devices, countries, folders, clicks,
   };
 }

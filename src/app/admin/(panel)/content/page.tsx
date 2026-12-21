@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import { ContentEditor } from '@/components/admin/ContentEditor';
 import { getContentForAdmin } from '@/server/content';
 import { storageKind } from '@/server/media';
+
+export const metadata: Metadata = { title: 'content' };
 
 export default async function ContentPage() {
   const { content, connected } = await getContentForAdmin().catch(() => ({ content: null, connected: false }));

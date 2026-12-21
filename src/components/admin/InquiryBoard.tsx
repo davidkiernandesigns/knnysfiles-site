@@ -11,11 +11,13 @@ type Inquiry = {
 const statuses: Status[] = ['new', 'replied', 'booked', 'done', 'lost'];
 const when = (ms: number) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export function InquiryBoard({ initial }: { initial: Inquiry[] }) {
+export function InquiryBoard({ initial, openFirst }: { initial: Inquiry[]; openFirst?: number }) {
   const [items, setItems] = useState(initial);
   const [filter, setFilter] = useState<'all' | Status>('all');
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState<number | null>(initial[0]?.id ?? null);
+  const [openId, setOpenId] = useState<number | null>(
+    (openFirst && initial.some((i) => i.id === openFirst) ? openFirst : initial[0]?.id) ?? null,
+  );
   const [confirm, setConfirm] = useState(false);
   const [saved, setSaved] = useState('');
 
