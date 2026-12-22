@@ -683,3 +683,65 @@ a.bd-row:hover, .bd-list .bd-row:hover { background: color-mix(in srgb, var(--ta
 /* the overview is a dashboard grid: the same 16px gutter between rows as between cards */
 .adm-main:has(.ov-main) { gap: 16px; }
 .adm-main:has(.ov-main) > .ov-head { margin-bottom: 8px; }
+
+/* ---------- phones ---------- */
+/* a card's single column may shrink: without this one wide child pushes the whole page sideways */
+.card, .folder-body, .inv-table { grid-template-columns: minmax(0, 1fr); }
+.featured-card { grid-template-columns: minmax(0, 360px); }
+.inq .l1 { align-items: flex-start; }
+.inq .l1 b { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .featured-card { grid-template-columns: minmax(0, 1fr); }
+  .adm .crop-frame--phone { width: 120px; }
+}
+
+@media (max-width: 960px) {
+  /* ios zooms the whole page when a field under 16px is focused */
+  .adm input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])), .adm textarea, .adm .bulk select,
+  .adm .inv-search, .adm .bulk input:not([type]) { font-size: 16px; }
+  .adm .inv-status select { font-size: 16px; }
+}
+
+@media (max-width: 620px) {
+  /* cover crop: the large frame on its own row, the phone and folder previews under it */
+  .crop-frames { flex-direction: column; align-items: stretch; }
+  .adm .crop-frame:not(.crop-frame--phone) { width: 100%; }
+  .crop-minis { grid-auto-flow: column; justify-content: start; align-items: end; gap: 14px; }
+  .adm .crop-zoom { flex: 1; min-width: 0; }
+  .adm .crop-zoom input { flex: 1; width: auto; min-width: 0; }
+
+  /* invoice lines: qty, rate, amount and remove sit on one row at one height */
+  .inv-line { grid-template-columns: 64px minmax(0, 1fr) minmax(64px, auto) 36px; }
+  .adm .inv-line input { height: 44px; }
+  .inv-amount { display: flex; align-items: center; justify-content: flex-end; height: 44px; padding: 0; }
+  .adm .inv-line .icon-btn { width: 36px; height: 44px; padding: 0; }
+  .adm .inv-adjust { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+  .inv-adjust > :nth-child(3) { grid-column: 1 / -1; }
+  .inv-discount-head { min-height: 20px; }
+  .inv-actions .row-actions:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inv-actions .row-actions:first-child > :first-child { grid-column: 1 / -1; }
+  .inv-actions .row-actions:first-child > .btn { min-height: 44px; padding-inline: 8px; text-align: center; }
+
+  /* inquiry filters: two rows of three instead of a strip cut off at the edge */
+  .adm-head .seg[aria-label='filter'] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .adm-head .seg[aria-label='filter'] button { min-height: 40px; }
+  .adm-head input[type='search'] { max-width: none !important; }
+
+  .bd-tabs button { padding: 8px 3px; }
+}
+
+/* the narrowest phones: the line's amount drops under the rate so the rate stays readable */
+@media (max-width: 359px) {
+  .inv-line { grid-template-columns: 64px minmax(0, 1fr) 36px; }
+  .inv-line .inv-qty { grid-area: 2 / 1; }
+  .inv-line > .lab:nth-child(3) { grid-area: 2 / 2; }
+  .inv-line .icon-btn { grid-area: 2 / 3; }
+  .inv-amount { grid-area: 3 / 1 / auto / 3; height: auto; }
+  .inv-paper { padding: 20px 14px; overflow-wrap: anywhere; }
+  .inv-items .num { padding-left: 8px; }
+}
+@media (max-width: 359px) {
+  .folder-crop { grid-template-columns: minmax(0, 1fr); }
+  .crop-controls { flex-wrap: wrap; }
+}
