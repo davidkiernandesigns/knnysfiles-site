@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dayText, isDay } from '@/content/crm';
 import { recordEvent } from '@/server/analytics';
 import { clientIp } from '@/server/auth';
 import { getEnv } from '@/server/env';
@@ -25,11 +26,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'too many inquiries from here. try again in an hour, or send an email.' }, { status: 429 });
   }
 
+  /* the form sends a real day now. a page opened before the change still sends the date as words, which are kept as typed */
+  const day = isDay(body.day) ? body.day : null;
   const inquiry = {
     name: clean(body.name, 200),
     email: clean(body.email, 200),
     type: clean(body.type, 100),
-    date: clean(body.date, 100),
+    date: day ? dayText(day, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }) : clean(body.date, 100),
     location: clean(body.location, 200),
     message: clean(body.message),
     source: clean(body.source, 200),
@@ -42,7 +45,7 @@ export async function POST(request: Request) {
   const { webhook } = getEnv();
 
   // the database is the record. the webhook, if set, is an extra copy to an inbox or chat.
-  const saved = await addInquiry(inquiry).catch((error) => {
+  const saved = await addInquiry({ ...inquiry, day }).catch((error) => {
     console.error('inquiry: could not save', error);
     return false;
   });

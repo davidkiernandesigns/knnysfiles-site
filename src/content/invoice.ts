@@ -1,6 +1,8 @@
 /* Invoice types and math, shared by the server (src/server/invoices.ts) and the editor in the browser.
    Money is kept in cents so totals never pick up rounding errors. */
 
+import { todayHere } from './crm';
+
 export const invoiceStatuses = ['draft', 'sent', 'paid', 'void'] as const;
 export type InvoiceStatus = (typeof invoiceStatuses)[number];
 
@@ -20,6 +22,8 @@ export type Invoice = {
   paid: number; // cents already received, e.g. a deposit
   notes: string;
   inquiryId: number | null;
+  clientId?: number | null; // the client and shoot it belongs to, kept in their own columns
+  shootId?: number | null;
 };
 
 export type InvoiceSettings = {
@@ -51,7 +55,7 @@ export function totals(inv: Pick<Invoice, 'items' | 'discount' | 'taxRate' | 'pa
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 const cents = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(100_000_000, Math.round(Number(v)))) : 0);
 const date = (v: unknown, fallback: string) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : fallback);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayHere();
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 export function cleanInvoice(input: unknown, settings: InvoiceSettings): Invoice {
@@ -78,6 +82,8 @@ export function cleanInvoice(input: unknown, settings: InvoiceSettings): Invoice
     paid: cents(o.paid),
     notes: str(o.notes, 2000),
     inquiryId: Number.isInteger(o.inquiryId) ? o.inquiryId : null,
+    clientId: Number.isInteger(o.clientId) ? o.clientId : null,
+    shootId: Number.isInteger(o.shootId) ? o.shootId : null,
   };
 }
 

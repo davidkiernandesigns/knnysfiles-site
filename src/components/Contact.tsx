@@ -5,6 +5,7 @@ import { motion, useTransform } from 'motion/react';
 import { useCallback, useRef, useState, type ChangeEvent, type FormEvent, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { useContent } from '@/content/context';
+import { todayHere } from '@/content/crm';
 import { EASE, isSmall, prefersReducedMotion } from '@/lib';
 import { sourceLabel } from '@/track';
 import { SiteLink } from './SiteLink';
@@ -16,7 +17,7 @@ import { useDrift } from './useDrift';
 import { PathBar, TitleBar } from './Window';
 
 type Errors = Partial<Record<'name' | 'email' | 'type', string>>;
-const empty = { name: '', email: '', type: '', date: '', location: '', message: '', company: '' };
+const empty = { name: '', email: '', type: '', day: '', location: '', message: '', company: '' };
 
 function validate(values: typeof empty) {
   const errors: Errors = {};
@@ -30,6 +31,7 @@ function InquiryForm({ onSent }: { onSent: () => void }) {
   const { about, projects, site } = useContent();
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<Errors>({});
+  const [unsure, setUnsure] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sending' | 'failed'>('idle');
   const form = useRef<HTMLFormElement>(null);
 
@@ -52,7 +54,7 @@ function InquiryForm({ onSent }: { onSent: () => void }) {
     const ok = await fetch('/api/inquiry', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...values, source: sourceLabel() }),
+      body: JSON.stringify({ ...values, day: unsure ? '' : values.day, date: unsure ? 'not sure yet' : '', source: sourceLabel() }),
     }).then((r) => r.ok, () => false);
     if (ok) onSent();
     else setStatus('failed');
@@ -96,8 +98,11 @@ function InquiryForm({ onSent }: { onSent: () => void }) {
           {fType.helper}
         </div>
         <div className="field">
-          <label htmlFor="f-date">date</label>
-          <input id="f-date" name="date" placeholder="mm / dd / yyyy" value={values.date} onChange={change} />
+          <label htmlFor="f-day">date</label>
+          <input id="f-day" name="day" type="date" min={todayHere()} suppressHydrationWarning className={values.day ? undefined : 'is-blank'} disabled={unsure} value={unsure ? '' : values.day} onChange={change} />
+          {/* iPhones show an empty date field as a blank line */}
+          {!values.day && !unsure && <span className="day-hint" aria-hidden="true">pick a day</span>}
+          <label className="unsure"><input type="checkbox" checked={unsure} onChange={(e) => setUnsure(e.target.checked)} /> not sure yet</label>
         </div>
       </div>
       <div className="field">
@@ -120,13 +125,15 @@ function InquiryForm({ onSent }: { onSent: () => void }) {
   );
 }
 
-export function Contact() {
+/* showSent: the website editor shows the thank-you screen while its steps are being written */
+export function Contact({ showSent = false }: { showSent?: boolean }) {
   const { site } = useContent();
   const { ref, drift } = useDrift<HTMLElement>();
   const wallY = useTransform(drift, (q) => (q ? q * 60 * (isSmall() ? 0.35 : 1) : 0));
   const windowRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [sent, setSent] = useState(false);
+  const [done, setSent] = useState(false);
+  const sent = done || showSent;
   const open = useWindowOpen();
   const [toast, setToast] = useState(false);
   const hideToast = useCallback(() => setToast(false), []);

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /* Written from what the code actually does (src/server, src/track.ts). If the site starts collecting something new,
    update this page in the same change. Last reviewed with the code on the date below. */
-const UPDATED = 'november 30, 2026';
+const UPDATED = 'december 29, 2026';
 
 export default async function PrivacyPage() {
   const { about, site } = await getContent();
@@ -43,7 +43,7 @@ export default async function PrivacyPage() {
           <p>only {site.name}. the site runs on cloudflare, which hosts it and stores its data. inquiries may also be copied to the email or messaging tool used to reply. nothing is sold or shared for advertising. the web designer who maintains the site receives monthly visit totals only, never inquiries or anything you typed.</p>
 
           <h2>how long it&apos;s kept</h2>
-          <p>inquiries are kept until they&apos;re no longer needed for your booking, then deleted. visit records are deleted after 13 months.</p>
+          <p>inquiries are kept until they&apos;re no longer needed for your booking, then deleted. if you book, your contact details, shoot, invoices and payments are kept as a client record for bookkeeping. visit records are deleted after 13 months.</p>
 
           <h2>your choices</h2>
           <p>email {contact} to see, correct or delete what you sent. you can also turn on global privacy control or do not track in your browser to stop your visits being counted.</p>

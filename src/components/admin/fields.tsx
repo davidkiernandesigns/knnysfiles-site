@@ -10,13 +10,14 @@ export { contrast };
 export const thumb = (src: string, w = 320) =>
   src.startsWith('/media/') ? `${src}?w=${w}` : src.startsWith('https://images.unsplash.com/') ? `${src}?w=${Math.round(w * 0.75)}&q=60&auto=format&fit=max` : src;
 
-export function Field({ label, hint, value, onChange, wide, area, placeholder, inputMode }: {
+export function Field({ label, hint, value, onChange, wide, area, placeholder, inputMode, see }: {
   label: string; hint?: ReactNode; value: string; onChange: (v: string) => void; wide?: boolean; area?: boolean; placeholder?: string;
   inputMode?: 'url' | 'email' | 'text';
+  see?: string; // the part of the site the live preview should show while this is edited
 }) {
   const id = useId();
   return (
-    <div className={`lab${wide ? ' wide' : ''}`}>
+    <div className={`lab${wide ? ' wide' : ''}`} data-see={see}>
       <label htmlFor={id}>{label}</label>
       {area
         ? <textarea id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />

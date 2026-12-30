@@ -137,8 +137,24 @@ function toWrites(db: D1, content: Content) {
   ];
 }
 
-export async function writeContent(db: D1, content: Content) {
-  await db.batch(toWrites(db, content));
+/* "before" is what the save replaces. it's kept in the same transaction, so undo always has the version just before */
+export async function writeContent(db: D1, content: Content, before?: Content) {
+  await db.batch([
+    ...toWrites(db, content),
+    ...(before ? [db.prepare('INSERT INTO content_previous (id, saved_at, content) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET saved_at = excluded.saved_at, content = excluded.content').bind(Date.now(), JSON.stringify(before))] : []),
+  ]);
+}
+
+export async function previousContent(db: D1): Promise<Content | null> {
+  const row = await db.prepare('SELECT content FROM content_previous WHERE id = 1').first<{ content: string }>();
+  try { return row ? cleanContent(JSON.parse(row.content)) : null; } catch { return null; }
+}
+
+export async function restorePrevious(db: D1): Promise<Content | null> {
+  const [previous, now] = await Promise.all([previousContent(db), readContent(db)]);
+  if (!previous) return null;
+  await writeContent(db, previous, now);
+  return previous;
 }
 
 async function readContent(db: D1): Promise<Content> {
@@ -183,7 +199,7 @@ export const getContent = cache(async (): Promise<Content> => {
 });
 
 /* The admin reads the same thing without opting into anything. */
-export async function getContentForAdmin(): Promise<{ content: Content; connected: boolean }> {
+export const getContentForAdmin = cache(async (): Promise<{ content: Content; connected: boolean }> => {
   const db = await getDb();
   return { content: db ? await readContent(db) : seed, connected: Boolean(db) };
-}
+});

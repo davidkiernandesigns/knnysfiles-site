@@ -1,6 +1,6 @@
 import { guard } from '@/server/auth';
 import type { Content } from '@/content/site';
-import { cleanContent, getContentForAdmin, writeContent } from '@/server/content';
+import { cleanContent, getContentForAdmin, previousContent, writeContent } from '@/server/content';
 import { getDb } from '@/server/db';
 import { deleteMedia } from '@/server/media';
 
@@ -43,11 +43,12 @@ export async function PUT(request: Request) {
   const content = cleanContent(keepUnsent(raw, before));
   if (!content) return Response.json({ error: 'nothing to save: keep at least one folder' }, { status: 422 });
 
-  await writeContent(db, content);
+  const older = await previousContent(db);
+  await writeContent(db, content, before);
 
-  // photos that are no longer used anywhere come out of storage
-  const kept = mediaKeys(content);
-  const gone = [...mediaKeys(before)].filter((key) => !kept.has(key));
+  // photos come out of storage once neither the site nor the version "undo last save" goes back to uses them
+  const kept = new Set([...mediaKeys(content), ...mediaKeys(before)]);
+  const gone = older ? [...mediaKeys(older)].filter((key) => !kept.has(key)) : [];
   await deleteMedia(gone).catch(() => {});
   return Response.json({ ok: true, content });
 }

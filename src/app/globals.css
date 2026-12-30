@@ -645,3 +645,16 @@ html[data-preload] { overflow: hidden; }
   .hero-wall img { animation: wall-drift 22s ease-in-out infinite alternate; }
 }
 @keyframes wall-drift { from { scale: 1; } to { scale: 1.07; } }
+
+/* book a shoot: the date field and "not sure yet" */
+.field input[type='date'] { min-height: 40.6px; color-scheme: dark; }
+.field input[type='date'].is-blank { color: var(--stone); }
+.field input[type='date']:disabled { opacity: .5; }
+.day-hint { display: none; position: absolute; left: 0; top: 31px; font-size: 16px; line-height: 1.6; color: var(--stone); pointer-events: none; }
+@supports (-webkit-touch-callout: none) { .day-hint { display: block; } }
+.field input::-webkit-date-and-time-value { text-align: left; }
+.field .unsure { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 4px 0; cursor: pointer; }
+.field .unsure input { width: 16px; height: 16px; padding: 0; border: 0; appearance: auto; -webkit-appearance: auto; accent-color: var(--accent); }
+
+/* the live preview in /admin: on a short strip of a phone the pinned menu would cover what's being edited */
+@media (max-height: 420px) { body:has(.is-preview) .nav { display: none; } }

@@ -1,6 +1,6 @@
 # the archive
 
-next.js site for the archive, Kenny Graham's photography (formerly knnysfiles). the name shown on the site is set in `/admin` under site. the repo, worker and database keep the knnysfiles name because renaming them would break deploys and the database binding. motion handles animation, lenis handles smooth scroll. a built-in `/admin` handles content, inquiries and analytics.
+next.js site for the archive, Kenny Graham's photography (formerly knnysfiles). the name shown on the site is set in `/admin` under site. the repo, worker and database keep the knnysfiles name because renaming them would break deploys and the database binding. motion handles animation, lenis handles smooth scroll. a built-in `/admin` handles the website's content, inquiries, shoots, clients, invoices, money and analytics.
 
 ## run
 
@@ -25,13 +25,18 @@ open http://localhost:3000 and http://localhost:3000/admin
 
 sign in at `/admin` with the password.
 
-- **overview**: visitors, page views, inquiries and conversion, a daily chart, where visitors come from, utm campaigns, folders opened, devices, countries, link clicks. no cookies. a visitor is a daily hash of address and browser, and the address is never stored. your own visits while signed in are left out, and visitors with do not track or global privacy control on are not counted.
-- **inquiries**: everything from the book a shoot form, with status (new, replied, booked, done, lost), private notes, search and a reply button. each one records where the visitor came from.
-- **content**: site text, home photo, the instagram link, site colors, about, folders and photos. upload, reorder, rename and delete. photos are shrunk in the browser before upload. changes go live when you hit save.
+- **home**: to-dos with dates, and everything due from the rest of the admin: unanswered inquiries, overdue invoices, late steps, follow-ups, this week's shoots and deliveries.
+- **inquiries**: everything from the book a shoot form, with status (new, replied, booked, done, lost), private notes, search and a reply button. each one records where the visitor came from. "book it" turns one into a shoot.
+- **shoots**: booked, shot, editing, delivered or canceled, with dates, price, a checklist and the linked invoice.
+- **clients**: one page per person with their inquiries, shoots, invoices and payments. inquiries and invoices add people by themselves, matched by email. someone with history can be marked past, not deleted.
+- **invoices**: the invoice maker, with the live sheet, print or save as pdf, and "email it".
+- **money**: in and out by month, and who still owes. it only keeps track; it never takes payments.
+- **website** (was content): the real page sits beside the form and updates while you type. nothing is public until you save, and "undo last save" puts the site back one save. site text, home photo, the instagram link, site colors, about, folders and photos. upload, reorder, rename and delete. photos are shrunk in the browser before upload. changes go live when you hit save.
   - **colors**: four colors (background, text, highlight, buttons) run the whole site. every other shade is mixed from them in `globals.css`, so one change recolors everything. "reset to the original colors" puts back off-black, bone, cobalt and green. the admin itself always keeps the original colors, so a bad pick can't make it unreadable.
+- **stats**: visitors, page views, inquiries and conversion, a daily chart, where visitors come from, utm campaigns, folders opened, devices, countries, link clicks. no cookies. a visitor is a daily hash of address and browser, and the address is never stored. your own visits while signed in are left out, and visitors with do not track or global privacy control on are not counted.
 - **david kiernan designs**: change requests to david (with photos and urgency), his replies and status, site health, this month's numbers and the care plan. it talks to david's studio os from the server; the browser never sees the key, and only monthly totals leave the site.
 
-tag links for campaigns like `https://knnysfiles.com/?utm_source=instagram&utm_medium=bio&utm_campaign=launch` and they show up in overview and on any inquiry that comes from that visit.
+tag links for campaigns like `https://knnysfiles.com/?utm_source=instagram&utm_medium=bio&utm_campaign=launch` and they show up in stats and on any inquiry that comes from that visit.
 
 ## hosting on cloudflare
 
@@ -66,6 +71,6 @@ test the cloudflare runtime locally with `npm run preview`.
 
 ## before launch
 
-- open `/admin/content` and replace the bracketed placeholders: email, bio, photo details, folder descriptions. add real photos and covers.
+- open `/admin/website` and replace the bracketed placeholders: email, bio, photo details, folder descriptions. add real photos and covers.
 - give every photo a description for screen readers. the editor counts the ones still missing.
 - the three accounts (cloudflare, github, domain) should sit under the client, with david added as admin.

@@ -1,4 +1,5 @@
 import { guard } from '@/server/auth';
+import { friendly } from '@/server/reply';
 import { getContentForAdmin } from '@/server/content';
 import { cleanInvoice, deleteInvoice, getInvoice, getInvoiceSettings, invoiceStatuses, saveInvoice, setInvoiceStatus } from '@/server/invoices';
 
@@ -20,10 +21,11 @@ export async function PUT(request: Request, ctx: Ctx) {
   const denied = await guard(request);
   if (denied) return denied;
   const id = await idOf(ctx);
-  if (!id || !(await getInvoice(id))) return Response.json({ error: 'not found' }, { status: 404 });
+  const before = id ? await getInvoice(id) : null;
+  if (!id || !before) return Response.json({ error: 'not found' }, { status: 404 });
   const { site } = (await getContentForAdmin()).content;
   const settings = await getInvoiceSettings(site.name, site.email);
-  const invoice = cleanInvoice({ ...(await request.json().catch(() => ({}))), id }, settings);
+  const invoice = cleanInvoice({ clientId: before.clientId, shootId: before.shootId, ...(await request.json().catch(() => ({}))), id }, settings);
   try {
     return Response.json({ invoice: await saveInvoice(invoice, settings) });
   } catch {
@@ -48,6 +50,5 @@ export async function DELETE(request: Request, ctx: Ctx) {
   if (denied) return denied;
   const id = await idOf(ctx);
   if (!id) return Response.json({ error: 'not found' }, { status: 404 });
-  await deleteInvoice(id);
-  return Response.json({ ok: true });
+  return friendly(async () => { await deleteInvoice(id); return { ok: true }; });
 }

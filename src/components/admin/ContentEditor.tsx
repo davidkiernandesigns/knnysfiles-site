@@ -1,11 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { defaultTheme, type Content, type Theme } from '@/content/site';
 import { ColorField, ColorPreview, colorFields, Field, Picture, readability } from './fields';
 import { FolderEditor, newUid, type EPhoto, type EProject } from './FolderEditor';
+import { LivePreview, useAboveKeyboard } from './LivePreview';
+import { SIGNED_OUT } from './send';
 import { uploadImage } from './upload';
 import { adminReadable, themeVars } from '@/lib';
+import type { Look } from '@/preview';
 
 /* The editor works on a copy of the content where every folder and photo has a temporary id, so photos can be dragged,
    selected and undone reliably. The ids never leave the browser: the server keeps only the fields it knows. */
@@ -55,7 +58,7 @@ const handleFrom = (url: string) => {
 
 type Undo = { label: string; before: EContent; at: number };
 
-export function ContentEditor({ initial, connected, uploads }: { initial: Content; connected: boolean; uploads: boolean }) {
+export function ContentEditor({ initial, connected, uploads, canUndoSave }: { initial: Content; connected: boolean; uploads: boolean; canUndoSave: boolean }) {
   const [content, setContent] = useState<EContent>(() => withIds(initial));
   const [saved, setSaved] = useState<EContent>(content);
   const [status, setStatus] = useState<{ text: string; tone?: 'err' | 'ok'; link?: boolean } | null>(null);
@@ -66,6 +69,13 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
   const [draft, setDraft] = useState<Draft | null>(null);
   const [shortcut, setShortcut] = useState('');
   useEffect(() => setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'ctrl S'), []);
+  const [canUndo, setCanUndo] = useState(canUndoSave);
+  const [sure, setSure] = useState(false); // "undo last save" asks once, because it changes the live site
+  const [shown, setShown] = useState(true);
+  const [full, setFull] = useState(false);
+  const [look, setLook] = useState<Look>({ page: 'home', spot: 'top', n: 0 });
+  const form = useRef<HTMLDivElement>(null);
+  useAboveKeyboard(form, shown && !full);
   const contentRef = useRef(content);
   contentRef.current = content;
 
@@ -122,13 +132,53 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
       setSaved(next);
       setOpen(openIndex >= 0 ? next.projects[openIndex]?.uid ?? null : null);
       setUndo(null);
+      setCanUndo(true);
+      setSure(false);
       writeDraft(null);
       setStatus({ text: 'saved. the site is updated.', tone: 'ok', link: true });
     } else {
-      setStatus({ text: data?.error ?? 'could not save. check your connection and try again.', tone: 'err' });
+      setStatus({ text: response?.status === 401 ? SIGNED_OUT : data?.error ?? 'could not save. check your connection and try again.', tone: 'err' });
     }
     setSaving(false);
   }, [connected, open, saving]);
+
+  const undoSave = async () => {
+    setSaving(true);
+    setSure(false);
+    const response = await fetch('/api/admin/content/restore', { method: 'POST' }).catch(() => null);
+    const data = (await response?.json().catch(() => null)) as { content?: Content; error?: string } | null;
+    if (response?.ok && data?.content) {
+      const next = withIds(data.content);
+      setContent(next);
+      setSaved(next);
+      setOpen(next.projects[0]?.uid ?? null);
+      setUndo(null);
+      writeDraft(null);
+      setStatus({ text: 'the last save is undone. the site is back to how it was.', tone: 'ok', link: true });
+    } else setStatus({ text: response?.status === 401 ? SIGNED_OUT : data?.error ?? 'could not undo. check your connection and try again.', tone: 'err' });
+    setSaving(false);
+  };
+
+  /* ---------- the preview: what it shows, and where it looks ---------- */
+  // a new folder has no link until it's saved, so its temporary id stands in
+  const draftPage = useMemo<Content>(() => {
+    const c = strip(content);
+    return { ...c, projects: c.projects.map((p, i) => ({ ...p, slug: p.slug || content.projects[i].uid, name: p.name || 'untitled' })) };
+  }, [content]);
+  const pageOf = (uid: string) => { const p = contentRef.current.projects.find((x) => x.uid === uid); return p ? p.slug || p.uid : 'home'; };
+  const follow = (e: SyntheticEvent) => {
+    const el = e.target as HTMLElement;
+    const folder = el.closest<HTMLElement>('.folder-card');
+    const text = (el as HTMLInputElement).type !== 'color' && el.matches('input, textarea') ? (el as HTMLInputElement).value : undefined;
+    let next: Omit<Look, 'n'> | null = null;
+    // the cover and its crop are seen on the home page, everything else about a folder on its own page
+    if (folder) next = el.closest('.crop, .folder-actions') ? { page: 'home', spot: 'work' } : { page: pageOf(folder.id.slice(7)), spot: 'top', text: el.closest('.photo-panel, .bulk') ? undefined : text };
+    else {
+      const spot = el.closest<HTMLElement>('[data-see]')?.dataset.see;
+      if (spot) next = { page: 'home', spot, text };
+    }
+    if (next) setLook((was) => (was.page === next.page && was.spot === next.spot && was.text === next.text ? was : { ...next, n: was.n + 1 }));
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -207,7 +257,16 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
   }, [site.theme]);
 
   return (
-    <>
+    <div className={`web${shown ? ' has-preview' : ''}${full ? ' is-full' : ''}`}>
+      {shown && (
+        <LivePreview
+          content={draftPage} look={look} full={full} onFull={setFull} onHide={() => { setShown(false); setFull(false); }}
+          pages={[{ value: 'home', label: 'home page' }, ...draftPage.projects.map((p) => ({ value: p.slug, label: p.name }))]}
+          onPage={(page) => setLook((was) => ({ page, spot: 'top', n: was.n + 1 }))}
+        />
+      )}
+      <div className="web-form" ref={form} onFocus={follow}>
+      {!shown && <button type="button" className="btn ghost web-show" onClick={() => setShown(true)}>show the live preview</button>}
       {!uploads && <p className="note">photo uploads are off because there is no storage connected. you can still edit all the text, reorder folders and photos, and remove photos.</p>}
       {!connected && <p className="note">the database isn&apos;t connected here, so saving is turned off. on Cloudflare it connects through the DB binding.</p>}
       {draft && (
@@ -236,15 +295,15 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         </span>
       </nav>
 
-      <section className="card" id="site" aria-labelledby="site-h">
+      <section className="card" id="site" data-see="top" aria-labelledby="site-h">
         <h2 id="site-h">site</h2>
         <div className="fields">
           <Field label="name" hint="the big wordmark, the menu and the footer" value={site.name} onChange={(v) => setSite('name', v)} />
           <Field label="city" value={site.city} onChange={(v) => setSite('city', v)} />
           <Field label="tagline" hint="read aloud by screen readers on the home page, and shown on phones" value={site.tagline} onChange={(v) => setSite('tagline', v)} wide />
-          <Field label="email" inputMode="email" value={site.email} onChange={(v) => setSite('email', v)} />
+          <Field label="email" see="contact" inputMode="email" value={site.email} onChange={(v) => setSite('email', v)} />
           <Field label="short email" hint="used on phones, where the full one doesn't fit" inputMode="email" value={site.emailShort} onChange={(v) => setSite('emailShort', v)} />
-          <Field label="intro above the inquiry form" value={site.inquiryIntro} onChange={(v) => setSite('inquiryIntro', v)} wide area />
+          <Field label="intro above the inquiry form" see="contact" value={site.inquiryIntro} onChange={(v) => setSite('inquiryIntro', v)} wide area />
           <Field label="camera size" hint="shown with each photo when a visitor opens it, e.g. 6000 × 4000 px" value={site.photoDimensions} onChange={(v) => setSite('photoDimensions', v)} />
           <Field
             label="instagram link"
@@ -267,6 +326,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
           />
           <Field
             label="instagram handle"
+            see="about"
             hint={handleMismatch
               ? <span className="warn-text">the link goes to {handle}, not {about.instagramHandle}. <button type="button" className="link" onClick={() => setAbout('instagramHandle', handle)}>use {handle}</button></span>
               : 'the link text, e.g. @knnysfiles'}
@@ -288,7 +348,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         />
       </section>
 
-      <section className="card" id="colors" aria-labelledby="colors-h">
+      <section className="card" id="colors" data-see="top" aria-labelledby="colors-h">
         <div className="card-head">
           <h2 id="colors-h">colors</h2>
           <button type="button" className="btn ghost small" disabled={themeIsDefault}
@@ -306,7 +366,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         </div>
       </section>
 
-      <section className="card" id="about" aria-labelledby="about-h">
+      <section className="card" id="about" data-see="about" aria-labelledby="about-h">
         <h2 id="about-h">about</h2>
         <div className="fields">
           <Field label="statement" hint="the big line in the about window" value={about.bioLead} onChange={(v) => setAbout('bioLead', v)} wide area />
@@ -322,7 +382,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         />
       </section>
 
-      <section className="card" id="expect" aria-labelledby="expect-h">
+      <section className="card" id="expect" data-see="expect" aria-labelledby="expect-h">
         <div className="card-head">
           <div>
             <h2 id="expect-h">after an inquiry</h2>
@@ -364,7 +424,7 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         <button type="button" className="btn ghost" onClick={addFolder}>add a folder</button>
       </div>
 
-      <section className="card featured-card" aria-labelledby="featured-h">
+      <section className="card featured-card" data-see="top" aria-labelledby="featured-h">
         <h2 id="featured-h" className="visually-hidden">featured folder</h2>
         <div className="lab featured-pick">
           <label htmlFor="featured-folder">featured on the home page</label>
@@ -402,6 +462,8 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
         />
       ))}
 
+      </div>
+
       <div className="savebar">
         {undo ? (
           <span className="undo" role="status">
@@ -418,11 +480,17 @@ export function ContentEditor({ initial, connected, uploads }: { initial: Conten
             ) : busy ? 'uploading…' : dirty ? 'unsaved changes' : missingAlt ? `all saved · ${missingAlt} photos need a description` : 'all saved'}
           </span>
         )}
+        {canUndo && !dirty && !undo && connected && (sure ? (
+          <span className="row-actions">
+            <button type="button" className="btn small" disabled={saving} onClick={undoSave}>yes, put it back</button>
+            <button type="button" className="btn ghost small" onClick={() => setSure(false)}>cancel</button>
+          </span>
+        ) : <button type="button" className="btn ghost" disabled={saving || Boolean(busy)} onClick={() => { setSure(true); setStatus({ text: 'this changes the live site to how it was before your last save.' }); }}>undo last save</button>)}
         <button type="button" className="btn" onClick={save} disabled={!dirty || !connected || saving || Boolean(busy)}>
           {saving ? 'saving…' : 'save changes'}
           {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
         </button>
       </div>
-    </>
+    </div>
   );
 }

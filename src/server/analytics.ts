@@ -51,13 +51,24 @@ export function offsetSeconds() {
 type Row = Record<string, string | number>;
 const SOURCE = "COALESCE(NULLIF(source, ''), NULLIF(referrer, ''), 'direct')";
 
-/* visit records are kept for 13 months (the privacy page says so), then cleared when the owner opens the overview */
+/* visit records are kept for 13 months (the privacy page says so), then cleared when the owner opens home or stats */
 const KEEP = 396 * DAY;
+export async function forgetOldVisits() {
+  const db = await getDb();
+  await db?.prepare('DELETE FROM events WHERE ts < ?').bind(Date.now() - KEEP).run().catch(() => {});
+}
+
+/* visitors in the last 30 days, for the one line on home. counted the same way as stats */
+export async function recentVisitors() {
+  const db = await getDb();
+  const row = await db?.prepare("SELECT COUNT(DISTINCT visitor || date(ts / 1000 + ?, 'unixepoch')) AS n FROM events WHERE kind = 'view' AND ts >= ?").bind(offsetSeconds(), Date.now() - 30 * DAY).first<{ n: number }>();
+  return row?.n ?? 0;
+}
 
 export async function getStats(days: number) {
   const db = await getDb();
   if (!db) return null;
-  await db.prepare('DELETE FROM events WHERE ts < ?').bind(Date.now() - KEEP).run().catch(() => {});
+  await forgetOldVisits();
   const off = offsetSeconds();
   const since = Date.now() - days * DAY;
   const q = async (sql: string, ...args: unknown[]) => (await db.prepare(sql).bind(...args).all<Row>()).results;

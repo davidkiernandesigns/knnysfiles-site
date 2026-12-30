@@ -66,7 +66,7 @@ export function TypeText({ text, className, as = 'h2' }: { text: string; classNa
   const armed = useRef(false);
 
   useEffect(() => {
-    if (reduced || transition.returning) return;
+    if (reduced || transition.returning) return setShown(text.length);
     armed.current = true;
     setShown(0);
   }, [reduced, text]);

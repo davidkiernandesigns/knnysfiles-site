@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import type { Theme } from '@/content/site';
 import { totals, type Invoice, type InvoiceItem, type InvoiceSettings, type InvoiceStatus } from '@/content/invoice';
+import { send, SIGNED_OUT } from './send';
 import { InvoicePaper, longDate, money } from './InvoicePaper';
 
 /* dollars in the form, cents in the invoice */
@@ -48,7 +49,9 @@ function Text({ label, value, onChange, area, type = 'text', placeholder }: {
 
 const statusText: Record<InvoiceStatus, string> = { draft: 'draft', sent: 'sent', paid: 'paid', void: 'void' };
 
-export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; settings: InvoiceSettings; theme: Theme }) {
+type Person = { id: number; name: string; email: string; phone: string; address: string };
+
+export function InvoiceEditor({ initial, settings, theme, clients, shoots }: { initial: Invoice; settings: InvoiceSettings; theme: Theme; clients: Person[]; shoots: { id: number; title: string; client_id: number | null }[] }) {
   const router = useRouter();
   const [inv, setInv] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -68,6 +71,16 @@ export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; 
   const setClient = (key: keyof Invoice['client'], value: string) => setInv((v) => ({ ...v, client: { ...v.client, [key]: value } }));
   const setItem = (i: number, patch: Partial<InvoiceItem>) => setInv((v) => ({ ...v, items: v.items.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
 
+  /* picking someone fills in their details. what's typed on this invoice stays this invoice's own copy */
+  const pickClient = (id: string) => {
+    const c = clients.find((x) => x.id === Number(id));
+    setState(null);
+    setInv((v) => (c
+      ? { ...v, clientId: c.id, client: { name: c.name, email: c.email, phone: c.phone, address: c.address }, shootId: shoots.find((s) => s.id === v.shootId)?.client_id === c.id ? v.shootId : null }
+      : { ...v, clientId: null, shootId: null, client: { name: '', email: '', phone: '', address: '' } }));
+  };
+  const theirs = shoots.filter((s) => s.id === inv.shootId || (inv.clientId && s.client_id === inv.clientId));
+
   const save = async (patch: Partial<Invoice> = {}) => {
     if (saving) return null;
     setSaving(true);
@@ -79,14 +92,16 @@ export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; 
     }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { invoice?: Invoice; error?: string } | null;
     setSaving(false);
+    if (res?.status === 401) { setState({ text: SIGNED_OUT, err: true }); return null; }
     if (!res?.ok || !data?.invoice) {
       setState({ text: data?.error ?? 'could not save. check your connection and try again.', err: true });
       return null;
     }
     setInv(data.invoice);
     setSaved(JSON.stringify(data.invoice));
-    setState({ text: `saved ${data.invoice.number}.` });
+    setState({ text: body.status === 'paid' && data.invoice.status === 'sent' ? `saved ${data.invoice.number}. it isn't fully paid, so it's marked sent.` : `saved ${data.invoice.number}.` });
     if (!inv.id) router.replace(`/admin/invoices/${data.invoice.id}`);
+    else router.refresh();
     return data.invoice;
   };
 
@@ -127,7 +142,8 @@ export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; 
 
   const remove = async () => {
     if (!inv.id || !window.confirm(`delete ${inv.number}? this can't be undone.`)) return;
-    await fetch(`/api/admin/invoices/${inv.id}`, { method: 'DELETE' }).catch(() => null);
+    const r = await send(`invoices/${inv.id}`, 'DELETE');
+    if (!r.ok) return setState({ text: r.error, err: true });
     router.replace('/admin/invoices');
     router.refresh();
   };
@@ -141,8 +157,29 @@ export function InvoiceEditor({ initial, settings, theme }: { initial: Invoice; 
         </div>
 
         <section className="card">
-          <h2>client</h2>
+          <div className="card-head">
+            <h2>client</h2>
+            {inv.clientId ? <Link className="link" href={`/admin/clients/${inv.clientId}`}>client page</Link> : null}
+          </div>
           <div className="fields">
+            {clients.length > 0 && (
+              <div className="lab">
+                <label htmlFor="inv-who">who it&apos;s for</label>
+                <select id="inv-who" value={inv.clientId ?? ''} onChange={(e) => pickClient(e.target.value)}>
+                  <option value="">someone new</option>
+                  {[...clients].sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.email ? `${c.name} (${c.email})` : c.name}</option>)}
+                </select>
+              </div>
+            )}
+            {theirs.length > 0 && (
+              <div className="lab">
+                <label htmlFor="inv-shoot">which shoot</label>
+                <select id="inv-shoot" value={inv.shootId ?? ''} onChange={(e) => set('shootId', Number(e.target.value) || null)}>
+                  <option value="">not linked to a shoot</option>
+                  {theirs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+                </select>
+              </div>
+            )}
             <Text label="name" value={inv.client.name} onChange={(v) => setClient('name', v)} />
             <Text label="email" type="email" value={inv.client.email} onChange={(v) => setClient('email', v)} />
             <Text label="phone" value={inv.client.phone} onChange={(v) => setClient('phone', v)} />

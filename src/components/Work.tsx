@@ -1,12 +1,14 @@
-import { getContent } from '@/server/content';
+'use client';
+
+import { useContent } from '@/content/context';
 import { Folder } from './Folder';
 import { GalleryIcon, Grid, List } from './Icons';
 import { SplitTitle } from './Motion';
 import { Reveal } from './Reveal';
 import { PathBar, Sidebar, TitleBar } from './Window';
 
-export async function Work() {
-  const { projects, site } = await getContent();
+export function Work() {
+  const { projects, site } = useContent();
   const views = (
     <span className="views" aria-hidden="true">
       <span><Grid /></span>

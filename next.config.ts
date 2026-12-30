@@ -13,6 +13,13 @@ const security = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
 ];
 
+/* the page the website editor shows beside its form: the admin on this site may frame it, nobody else may */
+const preview = [
+  ...security.map((h) => h.key === 'X-Frame-Options' ? { ...h, value: 'SAMEORIGIN' } : h.key === 'Content-Security-Policy' ? { ...h, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors 'self'") } : h),
+  { key: 'Cache-Control', value: 'private, no-store' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+];
+
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -21,7 +28,8 @@ const config: NextConfig = {
     return [{ source: '/:path*', has: [{ type: 'host', value: 'www.knnysarchive.com' }], destination: 'https://knnysarchive.com/:path*', permanent: true }];
   },
   async headers() {
-    return [{ source: '/:path*', headers: security }];
+    // a later match wins over an earlier one for the same header
+    return [{ source: '/:path*', headers: security }, { source: '/site-preview', headers: preview }];
   },
 };
 

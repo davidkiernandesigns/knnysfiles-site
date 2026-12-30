@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Gallery } from '@/components/Gallery';
-import { Folder } from '@/components/Folder';
-import { SiteLink } from '@/components/SiteLink';
-import { SplitTitle } from '@/components/Motion';
+import { FolderPage } from '@/components/FolderPage';
 import { getContent } from '@/server/content';
 import { JsonLd } from '@/components/JsonLd';
 import { PHOTOGRAPHER, SITE_URL, pageMeta, projectDescription } from '@/server/seo';
@@ -28,11 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
   const content = await getContent();
-  const { about, projects, site } = content;
-  const index = projects.findIndex((p) => p.slug === slug);
-  if (index < 0) notFound();
-  const project = projects[index];
-  const next = projects[(index + 1) % projects.length];
+  const project = content.projects.find((p) => p.slug === slug);
+  if (!project) notFound();
 
   return (
     <main>
@@ -52,24 +46,7 @@ export default async function ProjectPage({ params }: Props) {
           })),
         }}
       />
-      <Gallery project={project} />
-      <section className="next">
-        <div className="next-cta">
-          <SplitTitle text="want a set like this?" />
-          <SiteLink className="button" href="/#contact">book a shoot</SiteLink>
-        </div>
-        <div className="next-folder">
-          next folder
-          <Folder project={next} />
-        </div>
-      </section>
-      <footer className="mini-foot">
-        <span>© {new Date().getFullYear()} {site.name}</span>
-        <span className="mini-links">
-          <SiteLink href="/privacy">privacy</SiteLink>
-          <a href={about.instagramUrl} target="_blank" rel="noopener">{about.instagramHandle}</a>
-        </span>
-      </footer>
+      <FolderPage slug={project.slug} />
     </main>
   );
 }

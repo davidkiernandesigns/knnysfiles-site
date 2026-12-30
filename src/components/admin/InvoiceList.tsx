@@ -1,9 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useId, useState } from 'react';
+import { isOverdue, todayHere } from '@/content/crm';
 import type { InvoiceSettings, InvoiceStatus } from '@/content/invoice';
-import { longDate, money } from './InvoicePaper';
+import { money } from './InvoicePaper';
+
+const shortDate = (d: string) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 
 export type ListItem = { id: number; number: string; status: InvoiceStatus; client: string; issueDate: string; dueDate: string; total: number; balance: number };
 
@@ -20,7 +24,7 @@ function Text({ label, value, onChange, area, hint, inputMode }: {
   );
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayHere;
 
 type View = 'draft' | 'sent' | 'overdue' | 'paid' | 'void';
 const views: { id: View; label: string }[] = [
@@ -37,8 +41,10 @@ const nextStep: Partial<Record<View, { to: InvoiceStatus; label: string }>> = {
   overdue: { to: 'paid', label: 'mark paid' },
 };
 
-export function InvoiceList({ invoices: initial, initialSettings }: { invoices: ListItem[]; initialSettings: InvoiceSettings }) {
+export function InvoiceList({ invoices: initial, initialSettings, paidThisYear }: { invoices: ListItem[]; initialSettings: InvoiceSettings; paidThisYear: number }) {
+  const router = useRouter();
   const [invoices, setInvoices] = useState(initial);
+  useEffect(() => setInvoices(initial), [initial]);
   const [filter, setFilter] = useState<View | 'all'>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -49,13 +55,12 @@ export function InvoiceList({ invoices: initial, initialSettings }: { invoices: 
   const [status, setStatus] = useState<{ text: string; err?: boolean } | null>(null);
   const [showDetails, setShowDetails] = useState(!initialSettings.payment && !initialSettings.address && initial.length === 0);
 
-  const viewOf = (i: ListItem): View => (i.status === 'sent' && i.dueDate < today() && i.balance > 0 ? 'overdue' : i.status);
+  const viewOf = (i: ListItem): View => (isOverdue(i, today()) ? 'overdue' : i.status);
   const counts = views.reduce((m, v) => ({ ...m, [v.id]: invoices.filter((i) => viewOf(i) === v.id).length }), {} as Record<View, number>);
   const q = query.trim().toLowerCase();
   const shown = invoices.filter((i) => (filter === 'all' || viewOf(i) === filter) && (!q || i.client.toLowerCase().includes(q) || i.number.toLowerCase().includes(q)));
   const owed = invoices.filter((i) => i.status === 'sent').reduce((n, i) => n + Math.max(0, i.balance), 0);
   const overdueTotal = invoices.filter((i) => viewOf(i) === 'overdue').reduce((n, i) => n + Math.max(0, i.balance), 0);
-  const paidThisYear = invoices.filter((i) => i.status === 'paid' && i.issueDate.startsWith(today().slice(0, 4))).reduce((n, i) => n + i.total, 0);
   const allShownSelected = shown.length > 0 && shown.every((i) => selected.has(i.id));
 
   const changeStatus = async (ids: number[], to: InvoiceStatus) => {
@@ -70,6 +75,7 @@ export function InvoiceList({ invoices: initial, initialSettings }: { invoices: 
     setInvoices((list) => list.map((i) => { const u = done.find((d) => d.id === i.id); return u ? { ...i, status: u.status, total: u.total, balance: u.balance } : i; }));
     setBusy((b) => new Set([...b].filter((id) => !ids.includes(id))));
     setSelected(new Set());
+    router.refresh();
     if (done.length < ids.length) setListMsg({ text: `${ids.length - done.length} didn't update. try again.`, err: true });
     else setListMsg({ text: `${done.length === 1 ? invoices.find((i) => i.id === done[0].id)?.number : `${done.length} invoices`} marked ${to}.` });
   };
@@ -140,7 +146,7 @@ export function InvoiceList({ invoices: initial, initialSettings }: { invoices: 
                   <span role="cell"><input type="checkbox" aria-label={`select ${i.number}`} checked={selected.has(i.id)} onChange={() => toggle(i.id)} /></span>
                   <span role="cell" className="inv-num"><Link href={`/admin/invoices/${i.id}`}>{i.number}</Link></span>
                   <span role="cell" className="inv-client"><Link href={`/admin/invoices/${i.id}`}>{i.client || 'no client yet'}</Link></span>
-                  <span role="cell" className={v === 'overdue' ? 'err' : undefined}>{longDate(i.dueDate)}</span>
+                  <span role="cell" className={v === 'overdue' ? 'err' : undefined}>{shortDate(i.dueDate)}</span>
                   <span role="cell" className="num">{money(i.total)}</span>
                   <span role="cell" className="num">{i.status === 'void' ? '—' : money(Math.max(0, i.balance))}</span>
                   <span role="cell">
